@@ -6,6 +6,7 @@ const memory = (initial = {}) => ({
     data: { ...initial },
     getItem(key) { return this.data[key] ?? null; },
     setItem(key, value) { this.data[key] = value; },
+    removeItem(key) { delete this.data[key]; },
 });
 
 test("progress survives a reload", () => {
@@ -70,4 +71,28 @@ test("removing the last child leaves a fresh one", () => {
     store.removeProfile("first");
     assert.equal(store.state.profiles.length, 1);
     assert.ok(store.profile);
+});
+
+test("resetting a player erases their progress only, and keeps who they are", () => {
+    const storage = memory();
+    const store = createStore(storage);
+    store.profile.points = 5;
+    store.addProfile("Zoé", "🐼");
+    const { id } = store.profile;
+    Object.assign(store.profile, { max: 12, points: 12, images: ["cat"], missions: 2, days: ["2026-12-26"], tools: { tables: { groups: ["3"], facts: { "3x7": { level: 2, due: 5 } }, record: 4, missions: 2, best: 9 } } });
+    store.save();
+    store.resetProfile(id);
+    const again = createStore(storage);
+    assert.deepEqual(again.profile, { id, name: "Zoé", avatar: "🐼", max: 12, points: 0, images: [], missions: 0, days: [], tools: {} });
+    assert.equal(again.state.profiles[0].points, 5);
+});
+
+test("erasing everything leaves nothing in the browser, and nothing of the other sites is touched", () => {
+    const storage = memory({ other: "kept" });
+    const store = createStore(storage);
+    store.addProfile("Zoé", "🐼");
+    store.clear();
+    assert.deepEqual(storage.data, { other: "kept" });
+    assert.equal(store.state.profiles.length, 1);
+    assert.equal(store.profile.name, "");
 });

@@ -117,6 +117,19 @@ export function createStore(storage) {
             if (!state.profiles.some(p => p.id === state.current)) state.current = state.profiles[0].id;
             save();
         },
+        /** Start again from nothing, keeping who the player is: name, animal and tables up to 10 or 12 */
+        resetProfile(id) {
+            const profile = state.profiles.find(p => p.id === id);
+            if (!profile) return;
+            const { name, avatar, max } = profile;
+            Object.assign(profile, newProfile(name, avatar, id), { max });
+            save();
+        },
+        /** Forget every player and every setting: nothing of ours is left in the browser */
+        clear() {
+            state = newState();
+            try { storage.removeItem(KEY); } catch { /* blocked: there was nothing to erase */ }
+        },
         export: () => JSON.stringify(state, null, 2),
         import(text) {
             let imported = null;

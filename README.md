@@ -51,6 +51,8 @@ Tout reste dans le navigateur (`localStorage`, clé `cartable`) : pas de compte,
 
 La progression ne suit donc pas l'enfant d'un appareil à l'autre. Le « Coin des parents » permet d'enregistrer une copie dans un fichier et de la reprendre ailleurs.
 
+Il permet aussi, à tout moment, de remettre un joueur à zéro (son prénom et son animal restent), de le supprimer, ou de tout effacer de ce navigateur. On y arrive aussi par « Qui joue ? », puis « Gérer les joueurs ».
+
 ## Lancer le site chez soi
 
 Aucune dépendance à installer. Avec Python :

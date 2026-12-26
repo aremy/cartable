@@ -122,6 +122,7 @@ function profileDialog() {
                 button(t("edit"), () => { close(); editProfile(p); }, "quiet small")))),
         h("div", { class: "actions" },
             store.state.profiles.length < 12 && button(t("addChild"), () => { close(); editProfile(null); }),
+            button(t("manage"), () => { close(); go("parents"); }, "quiet"),
             button(t("close"), close, "quiet")),
     ]);
 }
@@ -194,9 +195,16 @@ function parentsView() {
                     p.max = event.target.checked ? 12 : 10;
                     store.save();
                 }),
-                button(t("remove", p), () => confirmDialog(t("removeConfirm", p), t("remove", p), () => { store.removeProfile(p.id); render(); }), "danger small")))),
+                h("div", { class: "actions start-aligned" },
+                    button(t("reset", p), () => confirmDialog(t("resetConfirm", p), t("reset", p), () => { store.resetProfile(p.id); render(); }), "quiet small"),
+                    button(t("remove", p), () => confirmDialog(t("removeConfirm", p), t("remove", p), () => { store.removeProfile(p.id); render(); }), "danger small"))))),
         h("section", { class: "settings" }, h("h2", {}, t("privacyTitle")), h("p", {}, t("privacy")),
-            h("div", { class: "actions start-aligned" }, button(t("backup"), backup), button(t("restore"), () => file.click(), "quiet"), file), status),
+            h("div", { class: "actions start-aligned" }, button(t("backup"), backup), button(t("restore"), () => file.click(), "quiet"), file,
+                button(t("clear"), () => confirmDialog(t("clearConfirm"), t("clear"), () => {
+                    store.clear();
+                    render();
+                    app.querySelector("[role=status]").textContent = t("cleared");
+                }), "danger")), status),
         h("section", { class: "settings" }, h("h2", {}, t("installTitle")), h("p", {}, t("install"))),
     ];
 }
