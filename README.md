@@ -4,27 +4,36 @@ Des outils gratuits pour réviser les maths en jouant, en français et en anglai
 
 *Free maths practice tools for children, in French (default) and English (`/en/`). English summary at the end.*
 
-**Premier outil : les tables de multiplication.** Additions, soustractions, divisions et fractions suivront.
+## Les outils
 
-## Le jeu des tables
+| Outil | Ce qu'on y travaille |
+|---|---|
+| **Tables de multiplication** | De 1 à 10, ou jusqu'à 12 au choix des parents |
+| **Additions** | Jusqu'à 10 et 20, compléments à 10, doubles, dizaines, nombres à deux chiffres |
+| **Soustractions** | Jusqu'à 10 et 20, dizaines, nombres à deux chiffres |
+| **Divisions** | Divisions qui tombent juste, appuyées sur les tables |
+| **Fractions** | Fabriquer, lire, comparer, fractions égales, et un atelier libre pour couper et colorier |
+
+Tous fonctionnent de la même façon et partagent les bons points et l'album.
 
 | | |
 |---|---|
-| **Mission** | 10 questions sans chronomètre. En cas d'erreur : une image, une astuce, et la question revient à la fin. |
-| **Découvrir** | Chaque table avec ses rangées de points et un moyen de retrouver le résultat. |
-| **Défi 60 secondes** | Facultatif. Battre son record rapporte 5 bons points. |
-| **Gommettes** | La grille de multiplication se remplit à mesure que les calculs sont sus. |
+| **Mission** | 10 questions sans chronomètre. En cas d'erreur : un dessin, une astuce, et la question revient à la fin. |
+| **Découvrir** | Chaque calcul avec son dessin et un moyen de retrouver le résultat. |
+| **Défi 60 secondes** | Facultatif, sauf pour les fractions qui n'en ont pas. Battre son record rapporte 5 bons points. |
+| **Gommettes** | Une case par calcul, qui se remplit à mesure qu'il est su. |
 | **Album** | 10 bons points = 1 image à choisir parmi trois cartes retournées. 36 images à collectionner. |
+| **Fiche à imprimer** | 10 à 40 questions, en commençant par ce que l'enfant doit revoir, avec les réponses sur une autre page. |
 
 ### Ce qui fait apprendre
 
 - **Répétition espacée.** Un calcul réussi revient au bout de 1 jour, puis 3, puis 10. Une erreur le fait revenir tout de suite.
-- **Moitié moins à apprendre.** 3 × 7 et 7 × 3 sont un seul calcul : 55 au lieu de 100.
+- **Moitié moins à apprendre.** 3 × 7 et 7 × 3 sont un seul calcul : 55 au lieu de 100. Même chose pour les additions.
 - **Peu de nouveautés à la fois.** Au plus 6 nouveaux calculs par mission quand il y a de quoi réviser.
 - **Aucune punition.** On ne perd jamais de bons points, et la mission n'est pas chronométrée.
-- **Vers la division.** Un calcul bien su est parfois demandé à l'envers : 7 × ? = 56.
+- **Dans les deux sens.** Un calcul bien su est parfois demandé à l'envers : 7 × ? = 56, 8 + ? = 15.
 
-Les réglages sont en haut de `assets/js/tables/engine.js`.
+Les réglages sont en haut de `assets/js/core/engine.js`.
 
 ## Vie privée
 
@@ -54,33 +63,32 @@ npm test
 2. **Source** : « Deploy from a branch ». **Branch** : `main`, dossier `/ (root)`, puis **Save**.
 3. Une à deux minutes plus tard, le site est sur <https://aremy.github.io/cartable/>.
 
-Ensuite, chaque `push` sur `main` met le site à jour. Si le dépôt change de nom ou d'adresse, remplacer `https://aremy.github.io/cartable/` dans les quatre pages HTML (liens `canonical` et `alternate`).
+Ensuite, chaque `push` sur `main` met le site à jour. Si le dépôt change de nom ou d'adresse, modifier `SITE` dans `scripts/pages.mjs` et lancer `npm run pages`.
 
 ## Organisation
 
 ```
-index.html, en/index.html                    accueils français et anglais
-tables/, en/times-tables/                    pages du jeu des tables
-assets/js/core/                              commun à tous les outils : sauvegarde, sons, hors connexion
-assets/js/tables/engine.js                   règles du jeu, sans affichage
-assets/js/tables/app.js                      écrans
-assets/js/tables/strings.js                  tous les textes, dans les deux langues
-assets/js/tables/images.js                   images de l'album
-sw.js                                        fonctionnement hors connexion
-tests/                                       tests automatiques
+index.html, tables/, en/...      pages, écrites par scripts/pages.mjs (ne pas les modifier à la main)
+assets/js/tools/                 un fichier par outil : quoi apprendre, astuces, dessins, textes
+assets/js/core/engine.js         choix des questions et répétition espacée, sans affichage
+assets/js/core/game.js           écrans communs à tous les outils
+assets/js/core/strings.js        textes communs, dans les deux langues
+assets/js/core/images.js         images de l'album
+assets/js/core/store.js          sauvegarde dans le navigateur
+sw.js                            fonctionnement hors connexion
+tests/                           tests automatiques
 ```
 
-### Ajouter un outil
+### Modifier une page ou ajouter un outil
 
-1. Créer ses deux pages en copiant `tables/index.html` et `en/times-tables/index.html`.
-2. Créer `assets/js/<outil>/` sur le modèle de `tables/` : règles, textes, écrans.
-3. Ajouter ses données au profil dans `assets/js/core/store.js` : `newProfile` et `cleanProfile`, sinon elles sont effacées au rechargement.
-4. Déclarer les nouveaux fichiers dans `sw.js` et changer le numéro de `CACHE`. Un test signale les oublis.
-5. Remplacer la ligne « En préparation » par un lien sur les deux accueils.
+1. Créer `assets/js/tools/<outil>.js` sur le modèle de `divisions.js`, le plus court. Il exporte `tool` : ses séries, ses questions, ses astuces et ses textes en français et en anglais.
+2. Le décrire dans la liste `TOOLS` de `scripts/pages.mjs`, puis lancer `npm run pages` pour écrire les pages.
+3. Déclarer les nouveaux fichiers dans `sw.js` et changer le numéro de `CACHE`.
+4. Lancer `npm test` : les oublis, les textes manquants et les calculs faux sont signalés.
 
 ### Ajouter une image à l'album
 
-Une ligne dans `assets/js/tables/images.js` : identifiant, emoji, combien, parties par objet, puis les noms en français et en anglais.
+Une ligne dans `assets/js/core/images.js` : identifiant, emoji, combien, parties par objet, puis les noms en français et en anglais.
 
 ## Polices
 
@@ -88,4 +96,4 @@ Une ligne dans `assets/js/tables/images.js` : identifiant, emoji, combien, parti
 
 ## In English
 
-Static site: no build step, no dependency, no server. Serve the folder with `python3 -m http.server 8000` and run the tests with `npm test`. Progress lives in the browser's `localStorage` only and can be saved to a file from the Parents' corner. To publish, enable GitHub Pages on the `main` branch, root folder. Texts for both languages are in `assets/js/tables/strings.js`.
+Static site: no build step, no dependency, no server. Serve the folder with `python3 -m http.server 8000` and run the tests with `npm test`. Progress lives in the browser's `localStorage` only and can be saved to a file from the Parents' corner. To publish, enable GitHub Pages on the `main` branch, root folder. Each tool is one file in `assets/js/tools/`, with its texts in both languages. HTML pages are written by `npm run pages`.

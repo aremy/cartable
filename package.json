@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "python3 -m http.server 8000",
+    "pages": "node scripts/pages.mjs",
     "test": "node --test"
   }
 }

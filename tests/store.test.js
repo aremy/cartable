@@ -12,11 +12,11 @@ test("progress survives a reload", () => {
     const storage = memory();
     const store = createStore(storage);
     store.profile.points = 7;
-    store.profile.facts["3x7"] = { level: 2, due: 5 };
+    store.profile.tools.tables = { groups: ["3"], facts: { "3x7": { level: 2, due: 5 } }, record: 4 };
     store.save();
     const again = createStore(storage);
     assert.equal(again.profile.points, 7);
-    assert.deepEqual(again.profile.facts, { "3x7": { level: 2, due: 5 } });
+    assert.deepEqual(again.profile.tools.tables, { groups: ["3"], facts: { "3x7": { level: 2, due: 5 } }, record: 4 });
 });
 
 test("broken or blocked storage does not prevent playing", () => {
@@ -43,14 +43,25 @@ test("a foreign file is refused and leaves everything as it was", () => {
     assert.equal(store.profile.points, 3);
 });
 
+test("the first version, with the times tables only, is taken over", () => {
+    const { version, profiles: [p] } = cleanState({
+        version: 1,
+        profiles: [{ id: "a", name: "Zoé", points: 8, max: 12, tables: [3, 12], record: 14, images: ["cat"], missions: 2, days: ["2026-12-26"],
+            facts: { "3x7": { level: 2, due: 5 } } }],
+    });
+    assert.equal(version, 2);
+    assert.deepEqual([p.name, p.points, p.max, p.images, p.missions, p.days], ["Zoé", 8, 12, ["cat"], 2, ["2026-12-26"]]);
+    assert.deepEqual(p.tools, { tables: { groups: ["3", "12"], facts: { "3x7": { level: 2, due: 5 } }, record: 14 } });
+});
+
 test("odd values are cleaned", () => {
     const { profiles: [p, q] } = cleanState({
-        version: 1,
-        profiles: [{ id: "a", points: -4, max: 99, tables: [0, 3, 3, "x", 42], avatar: "<b>", name: 5,
-            facts: { "9x2": { level: 1 }, "2x9": { level: 77, due: "x" }, __proto__x: {} }, days: ["hier"] }, { id: "a" }],
+        version: 2,
+        profiles: [{ id: "a", points: -4, max: 99, avatar: "<b>", name: 5, days: ["hier"],
+            tools: { tables: { groups: [3, "3", "3"], facts: { "2x9": { level: 77, due: "x" }, "<i>": {} } }, "B@d": {} } }, { id: "a" }],
     });
-    assert.deepEqual([p.points, p.max, p.tables, p.name, p.days], [0, 10, [3], "", []]);
-    assert.deepEqual(p.facts, { "2x9": { level: 0, due: 0 } });
+    assert.deepEqual([p.points, p.max, p.name, p.days], [0, 10, "", []]);
+    assert.deepEqual(p.tools, { tables: { groups: ["3"], facts: { "2x9": { level: 0, due: 0 } }, record: 0 } });
     assert.notEqual(p.id, q.id);
 });
 

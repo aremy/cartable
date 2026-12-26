@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { pages as generate } from "../scripts/pages.mjs";
 import { dirname, join, relative } from "node:path";
 
 const root = join(import.meta.dirname, "..");
@@ -23,7 +24,13 @@ test("links between pages and files are not broken, and stay relative", () => {
         for (const [, url] of readFileSync(join(root, page), "utf8").matchAll(/(?:href|src)="([^"#]*)(?:#[^"]*)?"/g)) {
             if (!url || url.startsWith("https://aremy.github.io/cartable/")) continue;
             assert.ok(!/^(\/|https?:)/.test(url), `${page}: ${url}`);
-            assert.ok(existsSync(join(root, target(join(dirname(page), url) + (url.endsWith("/") ? "" : "")))), `${page}: ${url}`);
+            assert.ok(existsSync(join(root, target(join(dirname(page), url)))), `${page}: ${url}`);
         }
     }
+});
+
+test("the pages are up to date with scripts/pages.mjs (npm run pages)", () => {
+    const expected = generate();
+    assert.deepEqual(Object.keys(expected).sort(), [...pages].sort());
+    for (const [path, html] of Object.entries(expected)) assert.equal(readFileSync(join(root, path), "utf8"), html, path);
 });

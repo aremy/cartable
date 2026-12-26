@@ -3,13 +3,13 @@
  * The key is prefixed: every site under the same github.io address shares the same storage.
  */
 const KEY = "cartable";
-const VERSION = 1;
+const VERSION = 2;
 export const AVATARS = ["🦊", "🐼", "🐸", "🦁", "🐧", "🐨", "🦄", "🐙", "🐯", "🐰", "🦖", "🐢"];
 
 export const newProfile = (name = "", avatar = AVATARS[0], id = Date.now().toString(36)) => ({
     id, name, avatar,
-    tables: [2, 5, 10], max: 10,
-    facts: {}, points: 0, images: [], record: 0, missions: 0, days: [],
+    max: 10, points: 0, images: [], missions: 0, days: [],
+    tools: {}, // by tool: { groups, facts, record }
 });
 
 const newState = () => ({ version: VERSION, sound: true, current: "first", profiles: [newProfile("", AVATARS[0], "first")] });
@@ -17,27 +17,43 @@ const newState = () => ({ version: VERSION, sound: true, current: "first", profi
 const int = (value, min, max, fallback) => (Number.isInteger(value) && value >= min && value <= max ? value : fallback);
 const list = value => (Array.isArray(value) ? value : []);
 
-function cleanProfile(raw, index) {
-    const max = raw?.max === 12 ? 12 : 10;
-    const base = newProfile("", AVATARS[0], `p${index}`);
+export const newProgress = () => ({ groups: [], facts: {}, record: 0 });
+
+function cleanProgress(raw) {
     const facts = {};
     for (const [key, fact] of Object.entries(raw?.facts ?? {})) {
-        const match = /^(\d{1,2})x(\d{1,2})$/.exec(key);
-        if (!match || +match[1] < 1 || +match[1] > +match[2] || +match[2] > 12) continue;
+        if (!/^[a-z0-9+:/-]{1,24}$/.test(key)) continue;
         facts[key] = { level: int(fact?.level, 0, 4, 0), due: Number.isFinite(fact?.due) ? fact.due : 0 };
     }
-    const tables = [...new Set(list(raw?.tables).filter(n => int(n, 1, max, 0)))].sort((a, b) => a - b);
+    return {
+        groups: [...new Set(list(raw?.groups).filter(id => typeof id === "string"))].slice(0, 20),
+        facts,
+        record: int(raw?.record, 0, 1e4, 0),
+    };
+}
+
+/** Version 1 only had the times tables, directly in the profile */
+const upgradeProfile = raw => ({
+    ...raw,
+    tools: { tables: { groups: list(raw?.tables).map(String), facts: raw?.facts, record: raw?.record } },
+});
+
+function cleanProfile(raw, index) {
+    const base = newProfile("", AVATARS[0], `p${index}`);
+    const tools = {};
+    for (const [id, progress] of Object.entries(raw?.tools ?? {})) {
+        if (/^[a-z]{1,20}$/.test(id)) tools[id] = cleanProgress(progress);
+    }
     return {
         id: typeof raw?.id === "string" && raw.id ? raw.id.slice(0, 40) : base.id,
         name: typeof raw?.name === "string" ? raw.name.slice(0, 20) : "",
         avatar: AVATARS.includes(raw?.avatar) ? raw.avatar : base.avatar,
-        tables: tables.length ? tables : base.tables,
-        max, facts,
+        max: raw?.max === 12 ? 12 : 10,
         points: int(raw?.points, 0, 1e6, 0),
         images: [...new Set(list(raw?.images).filter(id => typeof id === "string"))].slice(0, 200),
-        record: int(raw?.record, 0, 1e4, 0),
         missions: int(raw?.missions, 0, 1e6, 0),
         days: [...new Set(list(raw?.days).filter(day => /^\d{4}-\d{2}-\d{2}$/.test(day)))].slice(-400),
+        tools,
     };
 }
 
@@ -45,9 +61,9 @@ function cleanProfile(raw, index) {
  * Turn anything (older version, edited file...) into a valid state, or null if it is not ours
  */
 export function cleanState(raw) {
-    if (!raw || typeof raw !== "object" || raw.version !== VERSION || !list(raw.profiles).length) return null;
+    if (!raw || typeof raw !== "object" || ![1, VERSION].includes(raw.version) || !list(raw.profiles).length) return null;
     const ids = new Set();
-    const profiles = raw.profiles.slice(0, 12).map(cleanProfile).map((profile, i) => {
+    const profiles = raw.profiles.slice(0, 12).map(p => (raw.version === 1 ? upgradeProfile(p) : p)).map(cleanProfile).map((profile, i) => {
         if (ids.has(profile.id)) profile.id = `${profile.id}-${i}`;
         ids.add(profile.id);
         return profile;
