@@ -8,7 +8,7 @@ const root = join(import.meta.dirname, "..");
 const files = readdirSync(root, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
     .map(entry => relative(root, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
-    .filter(path => !/^(\.git|node_modules)/.test(path));
+    .filter(path => !/^(\.git|node_modules|_site)/.test(path));
 const pages = files.filter(path => path.endsWith(".html"));
 const target = path => (path === "" || path.endsWith("/") || path === "." ? join(path, "index.html") : path);
 
@@ -33,4 +33,9 @@ test("the pages are up to date with scripts/pages.mjs (npm run pages)", () => {
     const expected = generate();
     assert.deepEqual(Object.keys(expected).sort(), [...pages].sort());
     for (const [path, html] of Object.entries(expected)) assert.equal(readFileSync(join(root, path), "utf8"), html, path);
+});
+
+test("the publication copies every page", () => {
+    const [, copied] = readFileSync(join(root, ".github/workflows/test.yml"), "utf8").match(/cp -r (.+) _site/);
+    for (const page of pages) assert.ok(copied.split(" ").includes(page.split("/")[0]), page);
 });

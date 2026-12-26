@@ -59,11 +59,11 @@ npm test
 
 ## Mettre en ligne avec GitHub Pages
 
-1. Dans le dépôt : **Settings**, puis **Pages**.
-2. **Source** : « Deploy from a branch ». **Branch** : `main`, dossier `/ (root)`, puis **Save**.
-3. Une à deux minutes plus tard, le site est sur <https://aremy.github.io/cartable/>.
+Dans le dépôt : **Settings**, puis **Pages**, puis **Source** : « GitHub Actions ». C'est à faire une seule fois.
 
-Ensuite, chaque `push` sur `main` met le site à jour. Si le dépôt change de nom ou d'adresse, modifier `SITE` dans `scripts/pages.mjs` et lancer `npm run pages`.
+Ensuite, chaque `push` sur `main` lance les tests et, s'ils passent, met à jour <https://aremy.github.io/cartable/> en une à deux minutes. Le déroulement est visible dans l'onglet **Actions**.
+
+Si le dépôt change de nom ou d'adresse, modifier `SITE` dans `scripts/pages.mjs` et lancer `npm run pages`.
 
 ## Organisation
 
@@ -83,7 +83,7 @@ tests/                           tests automatiques
 
 1. Créer `assets/js/tools/<outil>.js` sur le modèle de `divisions.js`, le plus court. Il exporte `tool` : ses séries, ses questions, ses astuces et ses textes en français et en anglais.
 2. Le décrire dans la liste `TOOLS` de `scripts/pages.mjs`, puis lancer `npm run pages` pour écrire les pages.
-3. Déclarer les nouveaux fichiers dans `sw.js` et changer le numéro de `CACHE`.
+3. Déclarer les nouveaux fichiers dans `sw.js`, changer le numéro de `CACHE`, et ajouter le nouveau dossier à la ligne `cp` de `.github/workflows/test.yml`.
 4. Lancer `npm test` : les oublis, les textes manquants et les calculs faux sont signalés.
 
 ### Ajouter une image à l'album
@@ -96,4 +96,4 @@ Une ligne dans `assets/js/core/images.js` : identifiant, emoji, combien, parties
 
 ## In English
 
-Static site: no build step, no dependency, no server. Serve the folder with `python3 -m http.server 8000` and run the tests with `npm test`. Progress lives in the browser's `localStorage` only and can be saved to a file from the Parents' corner. To publish, enable GitHub Pages on the `main` branch, root folder. Each tool is one file in `assets/js/tools/`, with its texts in both languages. HTML pages are written by `npm run pages`.
+Static site: no build step, no dependency, no server. Serve the folder with `python3 -m http.server 8000` and run the tests with `npm test`. Progress lives in the browser's `localStorage` only and can be saved to a file from the Parents' corner. To publish, set the GitHub Pages source to “GitHub Actions”: every push to `main` is then tested and published. Each tool is one file in `assets/js/tools/`, with its texts in both languages. HTML pages are written by `npm run pages`.
