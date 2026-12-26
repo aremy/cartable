@@ -9,7 +9,7 @@ export const AVATARS = ["🦊", "🐼", "🐸", "🦁", "🐧", "🐨", "🦄", 
 export const newProfile = (name = "", avatar = AVATARS[0], id = Date.now().toString(36)) => ({
     id, name, avatar,
     max: 10, points: 0, images: [], missions: 0, days: [],
-    tools: {}, // by tool: { groups, facts, record }
+    tools: {}, // by tool: { groups, facts, record, missions, best }
 });
 
 const newState = () => ({ version: VERSION, sound: true, current: "first", profiles: [newProfile("", AVATARS[0], "first")] });
@@ -17,7 +17,7 @@ const newState = () => ({ version: VERSION, sound: true, current: "first", profi
 const int = (value, min, max, fallback) => (Number.isInteger(value) && value >= min && value <= max ? value : fallback);
 const list = value => (Array.isArray(value) ? value : []);
 
-export const newProgress = () => ({ groups: [], facts: {}, record: 0 });
+export const newProgress = () => ({ groups: [], facts: {}, record: 0, missions: 0, best: 0 });
 
 function cleanProgress(raw) {
     const facts = {};
@@ -29,6 +29,8 @@ function cleanProgress(raw) {
         groups: [...new Set(list(raw?.groups).filter(id => typeof id === "string"))].slice(0, 20),
         facts,
         record: int(raw?.record, 0, 1e4, 0),
+        missions: int(raw?.missions, 0, 1e6, 0),
+        best: int(raw?.best, 0, 10, 0), // right at once, in the best mission
     };
 }
 

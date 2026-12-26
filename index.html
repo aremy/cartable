@@ -7,7 +7,7 @@
   <title>Cartable, des outils pour réviser les maths en jouant</title>
   <meta name="description" content="Outils gratuits pour apprendre les maths en jouant : tables de multiplication, additions, soustractions, divisions et fractions. Sans compte ni publicité.">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#2b3038" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#1c2027" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://aremy.github.io/cartable/">
   <link rel="alternate" hreflang="fr" href="https://aremy.github.io/cartable/">
   <link rel="alternate" hreflang="en" href="https://aremy.github.io/cartable/en/">
@@ -15,43 +15,52 @@
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preload" href="assets/fonts/andika-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/lexend-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/site.css">
   <script type="module" src="assets/js/core/offline.js"></script>
 </head>
 <body>
-  <header class="top"><a class="brand" href="./">Cartable</a><a href="en/" lang="en" hreflang="en">English</a></header>
+  <header class="top">
+    <a class="brand" href="./"><img src="assets/pictures/backpack.svg" alt="" width="28" height="28">Cartable</a>
+    <a class="round" href="succes/" aria-label="Mes succès"><svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#trophy"/></svg></a>
+    <a class="round" href="en/" lang="en" hreflang="en" aria-label="EN, English">EN</a>
+  </header>
   <main class="page">
     <section class="hero">
       <h1>Les maths, un petit peu chaque jour</h1>
-      <p>Des outils gratuits pour réviser en jouant, à l’école ou à la maison. Les bons points gagnés comptent pour un seul album d’images.</p>
+      <p>Choisis un jeu et gagne des images.</p>
     </section>
     <ul class="tools">
       <li><a href="tables/">
-        <span class="tool-sign" aria-hidden="true">7 × 8</span>
-        <span><strong>Tables de multiplication</strong> <span>Des missions de 10 questions, avec une astuce pour chaque calcul.</span></span>
+        <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#x"/></svg></span>
+        <span><strong>Tables de multiplication</strong> <span class="hint">Des missions de 10 questions, avec une astuce pour chaque calcul.</span></span>
+        <svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#next"/></svg>
       </a></li>
       <li><a href="additions/">
-        <span class="tool-sign" aria-hidden="true">8 + 5</span>
-        <span><strong>Additions</strong> <span>Compléments à 10, doubles, passage de la dizaine.</span></span>
+        <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#plus"/></svg></span>
+        <span><strong>Additions</strong> <span class="hint">Compléments à 10, doubles, passage de la dizaine.</span></span>
+        <svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#next"/></svg>
       </a></li>
       <li><a href="soustractions/">
-        <span class="tool-sign" aria-hidden="true">13 − 5</span>
-        <span><strong>Soustractions</strong> <span>Enlever, reculer, et s’aider de l’addition.</span></span>
+        <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#minus"/></svg></span>
+        <span><strong>Soustractions</strong> <span class="hint">Enlever, reculer, et s’aider de l’addition.</span></span>
+        <svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#next"/></svg>
       </a></li>
       <li><a href="divisions/">
-        <span class="tool-sign" aria-hidden="true">56 ÷ 7</span>
-        <span><strong>Divisions</strong> <span>Partager en parts égales, avec l’aide des tables.</span></span>
+        <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#divide"/></svg></span>
+        <span><strong>Divisions</strong> <span class="hint">Partager en parts égales, avec l’aide des tables.</span></span>
+        <svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#next"/></svg>
       </a></li>
       <li><a href="fractions/">
-        <span class="tool-sign" aria-hidden="true">¾</span>
-        <span><strong>Fractions</strong> <span>Couper, colorier et comparer des parts.</span></span>
+        <span class="tool-icon"><svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#pie"/></svg></span>
+        <span><strong>Fractions</strong> <span class="hint">Couper, colorier et comparer des parts.</span></span>
+        <svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#next"/></svg>
       </a></li>
     </ul>
-    <section class="sheet">
+    <section class="adults">
       <h2>Pour les parents et les enseignants</h2>
-      <p>Pas de compte, pas de publicité, pas de mesure d’audience. La progression reste dans le navigateur de l’enfant, et plusieurs enfants peuvent partager le même appareil. Chaque outil sait aussi préparer une fiche à imprimer.</p>
-      <p><a href="tables/#parents">Comment ça marche, réglages et copie de la progression</a></p>
+      <p>Des outils gratuits pour réviser à l’école ou à la maison. Pas de compte, pas de publicité, pas de mesure d’audience. La progression reste dans le navigateur de l’enfant, et plusieurs enfants peuvent partager le même appareil. Chaque outil sait aussi préparer une fiche à imprimer.</p>
+      <p><a href="succes/#parents">Comment ça marche, réglages et copie de la progression</a></p>
     </section>
   </main>
 </body>

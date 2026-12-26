@@ -44,11 +44,14 @@ const strings = {
         suggest: p => `Tu te débrouilles bien. Envie d’essayer « ${p.label} » ?`,
         addGroup: p => `Ajouter « ${p.label} »`,
         discover: "Atelier libre",
-        discoverHint: "Couper, colorier, comparer",
         workshopHint: "Coupe chaque bande, colorie des parts, et regarde le signe changer.",
         gridHint: "Chaque case est une question. Touche une case pour la revoir.",
         howTool: "L’enfant coupe et colorie avant de calculer. Fabriquer 6/8 quand on demande 3/4 est accepté : c’est la même quantité.",
         cutInto: p => (p.n > 1 ? `Coupé en ${p.n}` : "Pas encore coupé"),
+        keysMake: "Au clavier : ↑ ↓ pour couper, → ← pour colorier, puis Entrée",
+        keysSame: "Au clavier : → ← pour colorier, puis Entrée",
+        keysRead: "Au clavier : 1, 2, 3 ou 4",
+        keysCompare: "Au clavier : <, = ou >",
         less: "Moins de parts", more: "Plus de parts",
         part: p => `Part ${p.n} sur ${p.total}`,
         check: "Valider",
@@ -71,11 +74,14 @@ const strings = {
         suggest: p => `You’re doing well. Fancy trying “${p.label}”?`,
         addGroup: p => `Add “${p.label}”`,
         discover: "Free workshop",
-        discoverHint: "Cut, colour, compare",
         workshopHint: "Cut each bar, colour some parts, and watch the sign change.",
         gridHint: "Each square is a question. Tap one to see it again.",
         howTool: "The child cuts and colours before calculating. Making 6/8 when asked for 3/4 is accepted: it is the same amount.",
         cutInto: p => (p.n === 1 ? "Not cut yet" : `Cut into ${p.n}`),
+        keysMake: "On a keyboard: ↑ ↓ to cut, → ← to colour, then Enter",
+        keysSame: "On a keyboard: → ← to colour, then Enter",
+        keysRead: "On a keyboard: 1, 2, 3 or 4",
+        keysCompare: "On a keyboard: <, = or >",
         less: "Fewer parts", more: "More parts",
         part: p => `Part ${p.n} of ${p.total}`,
         check: "Check",
@@ -130,27 +136,63 @@ function cutter(kind, t, onChange, fixed) {
     return {
         element: h("div", { class: "cutter" }, holder, fixed ? null : h("div", { class: "cuts" }, less, label, more)),
         get value() { return [filled.size, parts]; },
+        /** One part more (1) or less (-1) */
+        cut(delta) { if (!fixed && parts + delta >= 1 && parts + delta <= MAX_PARTS) change(delta); },
+        /** Colour one more part (1), or one less (-1) */
+        colour(delta) {
+            const all = Array.from({ length: parts }, (_, i) => i);
+            const part = delta > 0 ? all.find(i => !filled.has(i)) : all.findLast(i => filled.has(i));
+            if (part === undefined) return;
+            if (delta > 0) filled.add(part); else filled.delete(part);
+            draw();
+        },
     };
 }
 
 /** What replaces the number pad. Same functions as the number pad of game.js */
 function input(onAnswer, t) {
-    const element = h("div", { class: "workbench" });
+    // a click must not take the focus: Enter would press the same button again
+    const element = h("div", { class: "workbench", onmousedown: event => event.preventDefault() });
     let question;
     let heading;
+    let board = null;
     const choose = (label, value, name) => h("button", { type: "button", class: "key", "aria-label": name, onclick: () => onAnswer(value) }, label);
+    const submit = () => { if (board.value[0]) onAnswer(board.value); };
+    const onKey = event => {
+        if (event.ctrlKey || event.metaKey || event.altKey || element.inert || document.querySelector("dialog[open]")) return;
+        const { key } = event;
+        if (board) {
+            if (key === "ArrowUp" || key === "+") board.cut(1);
+            else if (key === "ArrowDown" || key === "-") board.cut(-1);
+            else if (key === "ArrowRight") board.colour(1);
+            else if (key === "ArrowLeft") board.colour(-1);
+            else if (key === "Enter" && !event.repeat && !event.target.closest("button, a")) submit();
+            else return;
+        } else {
+            const buttons = element.querySelectorAll(".choices button");
+            const sign = question.fact.kind === "compare" ? "<=>".indexOf(key) : -1;
+            const digit = Number(/^\d$/.test(key) ? key : event.code.match(/^Digit(\d)$/)?.[1]);
+            const chosen = buttons[sign >= 0 ? sign : digit - 1];
+            if (!chosen) return;
+            chosen.click();
+        }
+        event.preventDefault();
+    };
+    document.addEventListener("keydown", onKey);
 
     return {
         element,
+        hint: () => t({ make: "keysMake", same: "keysSame", read: "keysRead", compare: "keysCompare" }[question.fact.kind]),
         ask(next) {
             question = next;
             const { kind, one, two } = question.fact;
+            board = null;
             if (kind === "make" || kind === "same") {
-                const board = cutter(kind === "same" ? "bar" : kindOf(question.fact), t, null, kind === "same" ? two[1] : undefined);
+                board = cutter(kind === "same" ? "bar" : kindOf(question.fact), t, null, kind === "same" ? two[1] : undefined);
                 element.replaceChildren(...[
                     kind === "same" && picture("bar", one, t),
                     board.element,
-                    h("button", { type: "button", class: "key key-ok wide", onclick: () => { if (board.value[0]) onAnswer(board.value); } }, t("check")),
+                    h("button", { type: "button", class: "key key-ok wide", onclick: submit }, t("check")),
                 ].filter(Boolean));
             } else if (kind === "read") {
                 element.replaceChildren(picture(kindOf(question.fact), one, t),
@@ -172,7 +214,7 @@ function input(onAnswer, t) {
         },
         lock(isLocked) { element.inert = isLocked; },
         mark() {},
-        stop() {},
+        stop: () => document.removeEventListener("keydown", onKey),
     };
 }
 
@@ -199,7 +241,7 @@ function workshop(t) {
         h("p", {}, t("workshopHint")),
         h("div", { class: "chips wide" }, ["bar", "disc"].map(name => h("label", { class: "chip" },
             h("input", { type: "radio", name: "kind", checked: name === kind, onchange: () => { kind = name; draw(); } }), h("span", {}, t(name))))),
-        h("section", { class: "sheet center" }, line, holder),
+        h("section", { class: "center" }, line, holder),
     ];
 }
 

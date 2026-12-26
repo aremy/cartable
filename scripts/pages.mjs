@@ -5,13 +5,14 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { ICONS, PATHS } from "../assets/js/core/paths.js";
 
 export const SITE = "https://aremy.github.io/cartable/";
 const POLICY = "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
 
 const TOOLS = [
     {
-        id: "tables", sign: "7 × 8", fr: "tables/", en: "en/times-tables/",
+        id: "tables",
         titles: { fr: "Tables de multiplication", en: "Times tables" },
         hints: { fr: "Des missions de 10 questions, avec une astuce pour chaque calcul.", en: "Missions of 10 questions, with a tip for every fact." },
         search: {
@@ -20,7 +21,7 @@ const TOOLS = [
         },
     },
     {
-        id: "additions", sign: "8 + 5", fr: "additions/", en: "en/addition/",
+        id: "additions",
         titles: { fr: "Additions", en: "Addition" },
         hints: { fr: "Compléments à 10, doubles, passage de la dizaine.", en: "Number bonds to 10, doubles, going through the ten." },
         search: {
@@ -29,7 +30,7 @@ const TOOLS = [
         },
     },
     {
-        id: "subtractions", sign: "13 − 5", fr: "soustractions/", en: "en/subtraction/",
+        id: "subtractions",
         titles: { fr: "Soustractions", en: "Subtraction" },
         hints: { fr: "Enlever, reculer, et s’aider de l’addition.", en: "Taking away, counting back, and using addition." },
         search: {
@@ -38,7 +39,7 @@ const TOOLS = [
         },
     },
     {
-        id: "divisions", sign: "56 ÷ 7", fr: "divisions/", en: "en/division/",
+        id: "divisions",
         titles: { fr: "Divisions", en: "Division" },
         hints: { fr: "Partager en parts égales, avec l’aide des tables.", en: "Sharing equally, with help from the times tables." },
         search: {
@@ -47,7 +48,7 @@ const TOOLS = [
         },
     },
     {
-        id: "fractions", sign: "¾", fr: "fractions/", en: "en/fractions/",
+        id: "fractions",
         titles: { fr: "Fractions", en: "Fractions" },
         hints: { fr: "Couper, colorier et comparer des parts.", en: "Cutting, colouring and comparing parts." },
         search: {
@@ -57,22 +58,27 @@ const TOOLS = [
     },
 ];
 
+const SUCCESS = {
+    fr: { title: "Mes succès", search: ["Mes succès", "Les scores, les badges et les images gagnés dans tous les jeux de Cartable."] },
+    en: { title: "My successes", search: ["My successes", "The scores, badges and pictures won in all the Cartable games."] },
+};
+
 const HOME = {
     fr: {
         search: ["Cartable, des outils pour réviser les maths en jouant", "Outils gratuits pour apprendre les maths en jouant : tables de multiplication, additions, soustractions, divisions et fractions. Sans compte ni publicité."],
         title: "Les maths, un petit peu chaque jour",
-        text: "Des outils gratuits pour réviser en jouant, à l’école ou à la maison. Les bons points gagnés comptent pour un seul album d’images.",
+        text: "Choisis un jeu et gagne des images.",
         adults: "Pour les parents et les enseignants",
-        privacy: "Pas de compte, pas de publicité, pas de mesure d’audience. La progression reste dans le navigateur de l’enfant, et plusieurs enfants peuvent partager le même appareil. Chaque outil sait aussi préparer une fiche à imprimer.",
+        privacy: "Des outils gratuits pour réviser à l’école ou à la maison. Pas de compte, pas de publicité, pas de mesure d’audience. La progression reste dans le navigateur de l’enfant, et plusieurs enfants peuvent partager le même appareil. Chaque outil sait aussi préparer une fiche à imprimer.",
         parents: "Comment ça marche, réglages et copie de la progression",
         back: "Retour", player: "Qui joue ?", noscript: "Cet outil a besoin de JavaScript pour fonctionner.",
     },
     en: {
         search: ["Cartable, maths practice through play", "Free tools to learn maths through play: times tables, addition, subtraction, division and fractions. No account, no advertising."],
         title: "Maths, a little every day",
-        text: "Free tools to practise through play, at school or at home. All the merit points go towards one picture album.",
+        text: "Choose a game and win pictures.",
         adults: "For parents and teachers",
-        privacy: "No account, no advertising, no analytics. Progress stays in the child’s browser, and several children can share the same device. Each tool can also prepare a printable worksheet.",
+        privacy: "Free tools to practise at school or at home. No account, no advertising, no analytics. Progress stays in the child’s browser, and several children can share the same device. Each tool can also prepare a printable worksheet.",
         parents: "How it works, settings and progress backup",
         back: "Back", player: "Who’s playing?", noscript: "This tool needs JavaScript to run.",
     },
@@ -81,6 +87,7 @@ const HOME = {
 const up = path => "../".repeat(path.split("/").length - 1);
 /** From one page folder to another, both written from the root */
 const link = (from, to) => up(from) + to || "./";
+const icon = (root, name) => `<svg class="icon" aria-hidden="true"><use href="${root}assets/icons/ui.svg#${name}"/></svg>`;
 
 function page(lang, paths, [title, description], bodyAttributes, script, body) {
     const path = paths[lang];
@@ -95,7 +102,7 @@ function page(lang, paths, [title, description], bodyAttributes, script, body) {
   <title>${title}</title>
   <meta name="description" content="${description}">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#2b3038" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#1c2027" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="${SITE}${path}">
   <link rel="alternate" hreflang="fr" href="${SITE}${paths.fr}">
   <link rel="alternate" hreflang="en" href="${SITE}${paths.en}">
@@ -103,53 +110,68 @@ function page(lang, paths, [title, description], bodyAttributes, script, body) {
   <link rel="icon" href="${root}assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="${root}assets/icons/apple-touch-icon.png">
   <link rel="manifest" href="${root}${lang === "fr" ? "" : "en/"}manifest.webmanifest">
-  <link rel="preload" href="${root}assets/fonts/andika-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="${root}assets/fonts/lexend-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${root}assets/css/site.css">
   <script type="module" src="${root}assets/js/core/offline.js"></script>${script ? `\n  <script type="module" src="${root}assets/js/main.js"></script>` : ""}
 </head>
 <body${bodyAttributes}>
-${body(`<a href="${link(path, paths[other])}" lang="${other}" hreflang="${other}">${other === "en" ? "English" : "Français"}</a>`, link(path, lang === "fr" ? "" : "en/"))}
+${body(root, link(path, PATHS.home[lang]), `<a class="round" href="${link(path, paths[other])}" lang="${other}" hreflang="${other}" aria-label="${other === "en" ? "EN, English" : "FR, français"}">${other.toUpperCase()}</a>`)}
 </body>
 </html>
 `;
 }
 
+/** The top of the pages that know the player */
+const playerTop = (text, root, home, language, trophy = "") => `  <header class="top">
+    <a id="back" class="round" href="${home}" aria-label="${text.back}">${icon(root, "back")}</a>
+    <a class="brand" href="${home}">Cartable</a>
+    ${trophy}<button id="player" class="player-chip" type="button">${text.player}</button>
+    ${language}
+  </header>`;
+
 export function pages() {
     const result = {};
     for (const lang of ["fr", "en"]) {
         const text = HOME[lang];
-        const homes = { fr: "", en: "en/" };
-        result[`${homes[lang]}index.html`] = page(lang, homes, text.search, "", false, (language, home) => `  <header class="top"><a class="brand" href="${home}">Cartable</a>${language}</header>
+        const trophy = (from, root) => `<a class="round" href="${link(from, PATHS.success[lang])}" aria-label="${SUCCESS[lang].title}">${icon(root, "trophy")}</a>`;
+        const here = PATHS.home[lang];
+        result[`${here}index.html`] = page(lang, PATHS.home, text.search, "", false, (root, home, language) => `  <header class="top">
+    <a class="brand" href="${home}"><img src="${root}assets/pictures/backpack.svg" alt="" width="28" height="28">Cartable</a>
+    ${trophy(here, root)}
+    ${language}
+  </header>
   <main class="page">
     <section class="hero">
       <h1>${text.title}</h1>
       <p>${text.text}</p>
     </section>
     <ul class="tools">
-${TOOLS.map(tool => `      <li><a href="${link(homes[lang], tool[lang])}">
-        <span class="tool-sign" aria-hidden="true">${tool.sign}</span>
-        <span><strong>${tool.titles[lang]}</strong> <span>${tool.hints[lang]}</span></span>
+${TOOLS.map(tool => `      <li><a href="${link(here, PATHS[tool.id][lang])}">
+        <span class="tool-icon">${icon(root, ICONS[tool.id])}</span>
+        <span><strong>${tool.titles[lang]}</strong> <span class="hint">${tool.hints[lang]}</span></span>
+        ${icon(root, "next")}
       </a></li>`).join("\n")}
     </ul>
-    <section class="sheet">
+    <section class="adults">
       <h2>${text.adults}</h2>
       <p>${text.privacy}</p>
-      <p><a href="${link(homes[lang], TOOLS[0][lang])}#parents">${text.parents}</a></p>
+      <p><a href="${link(here, PATHS.success[lang])}#parents">${text.parents}</a></p>
     </section>
   </main>`);
 
-        for (const tool of TOOLS) {
-            const [title, description] = tool.search[lang];
-            result[`${tool[lang]}index.html`] = page(lang, tool, [`${title} | Cartable`, description], ` data-tool="${tool.id}"`, true, (language, home) => `  <header class="top">
-    <a class="brand" href="${home}">Cartable</a>
-    <a id="back" href="#" hidden>${text.back}</a>
-    <button id="player" class="player-chip" type="button">${text.player}</button>
-    ${language}
-  </header>
-  <main id="app" class="page">
-    <h1>${tool.titles[lang]}</h1>
+        const main = title => `  <main id="app" class="page">
+    <h1>${title}</h1>
     <noscript><p>${text.noscript}</p></noscript>
-  </main>`);
+  </main>`;
+        const success = SUCCESS[lang];
+        result[`${PATHS.success[lang]}index.html`] = page(lang, PATHS.success, [`${success.search[0]} | Cartable`, success.search[1]], "", true,
+            (root, home, language) => `${playerTop(text, root, home, language)}\n${main(success.title)}`);
+
+        for (const tool of TOOLS) {
+            const path = PATHS[tool.id][lang];
+            const [title, description] = tool.search[lang];
+            result[`${path}index.html`] = page(lang, PATHS[tool.id], [`${title} | Cartable`, description], ` data-tool="${tool.id}"`, true,
+                (root, home, language) => `${playerTop(text, root, home, language, `${trophy(path, root)}\n    `)}\n${main(tool.titles[lang])}`);
         }
     }
     return result;

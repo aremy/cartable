@@ -60,7 +60,7 @@ function slice(i, parts) {
  * With `onToggle`, each part becomes a button to colour.
  */
 export function shape(kind, parts, filled, label, onToggle, partLabel) {
-    const root = svg("svg", { viewBox: kind === "disc" ? "0 0 100 100" : "0 0 240 44", class: `shape ${kind}`, role: onToggle ? "group" : "img", "aria-label": label });
+    const root = svg("svg", { viewBox: kind === "disc" ? "0 0 100 100" : "0 0 240 44", class: `shape ${kind === "bar" ? "strip" : kind}`, role: onToggle ? "group" : "img", "aria-label": label });
     for (let i = 0; i < parts; i++) {
         const width = 236 / parts;
         const part = kind === "disc"
@@ -80,7 +80,7 @@ export function shape(kind, parts, filled, label, onToggle, partLabel) {
             part.setAttribute("aria-label", partLabel(i + 1, parts));
             part.addEventListener("click", toggle);
             part.addEventListener("keydown", event => {
-                if (event.key !== " " && event.key !== "Enter") return;
+                if (event.key !== " ") return; // Enter validates the answer
                 event.preventDefault();
                 toggle();
             });

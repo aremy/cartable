@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { engineLimits, OPERATIONS } from "./helpers.js";
 import { MISSION_LENGTH } from "../assets/js/core/engine.js";
+import { BADGES, summary } from "../assets/js/core/badges.js";
+import { AVATAR_PICTURES } from "../assets/js/core/pictures.js";
+import { AVATARS, newProfile } from "../assets/js/core/store.js";
 import { IMAGES } from "../assets/js/core/images.js";
 import { STRINGS, translator } from "../assets/js/core/strings.js";
 import { cleanState } from "../assets/js/core/store.js";
@@ -30,9 +33,15 @@ test("both languages have the same texts", () => {
 });
 
 test("every text used by the screens exists, for each tool", () => {
-    const code = readFileSync(join(import.meta.dirname, "../assets/js/core/game.js"), "utf8");
-    const used = new Set([...code.matchAll(/\bt\("(\w+)"/g)].map(([, key]) => key));
+    const keysOf = (file, pattern) => [...readFileSync(join(import.meta.dirname, `../assets/js/core/${file}.js`), "utf8").matchAll(pattern)].map(([, key]) => key);
+    const shared = keysOf("shell", /\bt\("(\w+)"/g);
+    const used = new Set([...shared, ...keysOf("game", /\bt\("(\w+)"/g), ...keysOf("success", /\bsay\("(\w+)"/g)]);
     assert.ok(used.size > 50);
+    for (const lang of ["fr", "en"]) {
+        const t = translator(lang);
+        for (const key of [...shared, ...keysOf("success", /\bt\("(\w+)"/g)]) if (key !== "howTool") t(key, { won: true });
+        for (const { id } of BADGES) assert.equal(t(`badge_${id}`).length, 2, id);
+    }
     const discoverOnly = ["chooseGroup", "train"]; // replaced by the workshop
     for (const tool of tools) {
         const t = translator("fr", tool);
@@ -134,6 +143,24 @@ test("plurals follow each language", () => {
 
 test("picture cards are unique and translated", () => {
     assert.equal(new Set(IMAGES.map(i => i.id)).size, IMAGES.length);
-    assert.equal(new Set(IMAGES.map(i => i.emoji)).size, IMAGES.length);
     for (const image of IMAGES) assert.ok(image.fr.things && image.fr.parts && image.en.things && image.en.parts, image.id);
+});
+
+test("every animal, picture and badge has its drawing", () => {
+    assert.deepEqual(Object.keys(AVATAR_PICTURES), AVATARS);
+    for (const name of [...Object.values(AVATAR_PICTURES), ...IMAGES.map(i => i.id), ...BADGES.map(b => b.picture)]) {
+        assert.ok(existsSync(join(import.meta.dirname, `../assets/pictures/${name}.svg`)), name);
+    }
+});
+
+test("badges follow the progress of the player", () => {
+    const won = profile => BADGES.filter(badge => badge.won(summary(tools, profile))).map(badge => badge.id);
+    const profile = newProfile();
+    assert.deepEqual(won(profile), []);
+    profile.missions = 1;
+    profile.tools.tables = { groups: ["2"], facts: { "2x3": { level: 3, due: 0 }, "not a fact": { level: 4, due: 0 } }, record: 20, missions: 1, best: 10 };
+    assert.deepEqual(won(profile), ["first", "perfect", "sticker", "fast"]);
+    assert.equal(summary(tools, profile).stickers, 1);
+    for (const tool of tools) profile.tools[tool.id] = { groups: [], facts: { [everything.find(e => e.tool === tool).fact.key]: { level: 0, due: 0 } }, record: 0, missions: 0, best: 0 };
+    assert.ok(won(profile).includes("explorer"));
 });

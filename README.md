@@ -21,9 +21,19 @@ Tous fonctionnent de la même façon et partagent les bons points et l'album.
 | **Mission** | 10 questions sans chronomètre. En cas d'erreur : un dessin, une astuce, et la question revient à la fin. |
 | **Découvrir** | Chaque calcul avec son dessin et un moyen de retrouver le résultat. |
 | **Défi 60 secondes** | Facultatif, sauf pour les fractions qui n'en ont pas. Battre son record rapporte 5 bons points. |
-| **Gommettes** | Une case par calcul, qui se remplit à mesure qu'il est su. |
+| **Mes succès** | La page du joueur : bons points, badges, album et résultats de tous les jeux. Le détail des gommettes (une case par calcul, qui se remplit à mesure qu'il est su) s'ouvre à la demande. |
 | **Album** | 10 bons points = 1 image à choisir parmi trois cartes retournées. 36 images à collectionner. |
 | **Fiche à imprimer** | 10 à 40 questions, en commençant par ce que l'enfant doit revoir, avec les réponses sur une autre page. |
+
+### Au clavier
+
+| | |
+|---|---|
+| **Partout** | Entrée lance la mission, valide la réponse et passe à la suite |
+| **Calculs** | Les chiffres (sans Maj sur un clavier français), Retour arrière, puis Entrée ou `=` |
+| **Fractions à fabriquer** | ↑ ↓ pour couper, → ← pour colorier, puis Entrée |
+| **Fractions à lire** | 1, 2, 3 ou 4 |
+| **Fractions à comparer** | `<`, `=` ou `>` |
 
 ### Ce qui fait apprendre
 
@@ -71,7 +81,11 @@ Si le dépôt change de nom ou d'adresse, modifier `SITE` dans `scripts/pages.mj
 index.html, tables/, en/...      pages, écrites par scripts/pages.mjs (ne pas les modifier à la main)
 assets/js/tools/                 un fichier par outil : quoi apprendre, astuces, dessins, textes
 assets/js/core/engine.js         choix des questions et répétition espacée, sans affichage
-assets/js/core/game.js           écrans communs à tous les outils
+assets/js/core/game.js           écrans de jeu, communs à tous les outils
+assets/js/core/success.js        page « Mes succès »
+assets/js/core/badges.js         badges et bilan du joueur
+assets/js/core/shell.js          joueurs, album, coin des parents, dialogues
+assets/js/core/paths.js          adresse et icône de chaque page
 assets/js/core/strings.js        textes communs, dans les deux langues
 assets/js/core/images.js         images de l'album
 assets/js/core/store.js          sauvegarde dans le navigateur
@@ -82,17 +96,23 @@ tests/                           tests automatiques
 ### Modifier une page ou ajouter un outil
 
 1. Créer `assets/js/tools/<outil>.js` sur le modèle de `divisions.js`, le plus court. Il exporte `tool` : ses séries, ses questions, ses astuces et ses textes en français et en anglais.
-2. Le décrire dans la liste `TOOLS` de `scripts/pages.mjs`, puis lancer `npm run pages` pour écrire les pages.
+2. Ajouter son adresse et son icône dans `assets/js/core/paths.js`, son nom dans `assets/js/main.js` et ses textes dans la liste `TOOLS` de `scripts/pages.mjs`, puis lancer `npm run pages` pour écrire les pages.
 3. Déclarer les nouveaux fichiers dans `sw.js`, changer le numéro de `CACHE`, et ajouter le nouveau dossier à la ligne `cp` de `.github/workflows/test.yml`.
 4. Lancer `npm test` : les oublis, les textes manquants et les calculs faux sont signalés.
 
 ### Ajouter une image à l'album
 
-Une ligne dans `assets/js/core/images.js` : identifiant, emoji, combien, parties par objet, puis les noms en français et en anglais.
+Un dessin `assets/pictures/<identifiant>.svg`, à déclarer dans `sw.js`, et une ligne dans `assets/js/core/images.js` : identifiant, combien, parties par objet, puis les noms en français et en anglais.
 
-## Polices
+## Police et images
 
-[Andika](https://software.sil.org/andika/), dessinée pour les lecteurs débutants, et [Playwrite France Moderne](https://github.com/TypeTogether/Playwrite), l'écriture d'école française. Toutes deux sous licence SIL Open Font License (textes dans `assets/fonts/`).
+Tout est libre de droits et hébergé avec le site :
+
+- [Lexend](https://www.lexend.com/), dessinée pour faciliter la lecture, sous licence SIL OFL ;
+- [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) de Microsoft pour les images, sous licence MIT ;
+- [Phosphor](https://phosphoricons.com/) pour les icônes, sous licence MIT.
+
+Les licences accompagnent les fichiers, dans `assets/`.
 
 ## In English
 
