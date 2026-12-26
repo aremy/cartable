@@ -5,13 +5,15 @@
 import { h } from "./dom.js";
 import { newProgress } from "./store.js";
 import * as engine from "./engine.js";
+import { number, round } from "./operations.js";
 import { pathTo } from "./paths.js";
 import { icon, picture } from "./pictures.js";
 import { createShell } from "./shell.js";
+import { posed } from "./visuals.js";
 
 export function start(tool) {
 const shell = createShell(tool);
-const { lang, t, store, onLeave, stop, today, sound, button, mainButton, rewards, show, render } = shell;
+const { lang, t, store, onLeave, stop, today, sound, button, mainButton, rewards, gradePicker, show, render } = shell;
 
 const pick = list => list[Math.floor(Math.random() * list.length)];
 const stickerCount = () => Object.values(progress().facts).filter(f => f.level >= engine.STICKER_LEVEL).length;
@@ -20,8 +22,14 @@ const stickerCount = () => Object.values(progress().facts).filter(f => f.level >
 function progress(profile = store.profile) {
     const mine = profile.tools[tool.id] ??= newProgress();
     const available = tool.groups(profile);
+    // saved before the games could choose by themselves: keep what was picked on purpose
+    if (mine.chosen === undefined) {
+        mine.chosen = mine.groups.length > 0 && String([...mine.groups].sort()) !== String([...tool.defaults].sort());
+        if (!mine.chosen) mine.groups = [];
+    }
     mine.groups = mine.groups.filter(id => available.includes(id));
-    if (!mine.groups.length) mine.groups = [...tool.defaults];
+    if (!mine.groups.length) mine.groups = engine.startGroups(tool, profile.grade);
+    if (!mine.chosen) mine.groups = engine.climb(tool, mine.facts, mine.groups, profile);
     return mine;
 }
 const groupLabel = id => tool.label(id, t);
@@ -40,11 +48,29 @@ const chipClass = tool.groups({ max: 10 }).every(id => groupLabel(id).length < 3
  */
 function numberPad(onAnswer) {
     let typed = "";
+    /** A calculation in columns: its digits are typed from right to left, as on paper */
+    let columns = null;
     const output = h("output", { class: "answer", "aria-label": t("yourAnswer") });
-    const refresh = () => { output.textContent = typed || "?"; };
-    const press = digit => { if (typed.length < 3) { typed += digit; refresh(); } };
-    const erase = () => { typed = typed.slice(0, -1); refresh(); };
-    const submit = () => { if (typed) onAnswer(Number(typed)); };
+    const refresh = () => {
+        if (columns) columns.fill(typed);
+        else output.textContent = typed || "?";
+    };
+    const press = digit => {
+        if (typed.length >= (columns?.length ?? 5)) return;
+        typed = columns ? digit + typed : typed + digit;
+        refresh();
+    };
+    const erase = () => { typed = columns ? typed.slice(1) : typed.slice(0, -1); refresh(); };
+    const comma = number(0.5)[1];
+    const point = () => {
+        if (commaKey.hidden || typed.includes(comma)) return;
+        typed = `${typed || "0"}${comma}`;
+        refresh();
+    };
+    const submit = () => {
+        if (!typed) return;
+        onAnswer(columns ? round(Number(typed) / 10 ** columns.decimals) : Number(typed.replace(comma, ".")));
+    };
     const key = (label, action, extra = {}) => h("button", { type: "button", class: "key", onclick: action, ...extra }, label);
     const onKey = event => {
         if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector("dialog[open]")) return;
@@ -52,6 +78,7 @@ function numberPad(onAnswer) {
         // the code of the key: on a French keyboard, digits normally need Shift
         const digit = /^\d$/.test(event.key) ? event.key : event.code.match(/^Digit(\d)$/)?.[1];
         if (digit) press(digit);
+        else if (event.key === "," || event.key === ".") point();
         else if (event.key === "Backspace") erase();
         else if (event.key === "=") submit();
         // Enter on a focused button already clicks it
@@ -60,18 +87,24 @@ function numberPad(onAnswer) {
         event.preventDefault();
     };
     document.addEventListener("keydown", onKey);
+    const commaKey = key(comma, point, { "aria-label": t("comma") });
     // a click must not take the focus: Enter would press the same digit again
     const element = h("div", { class: "pad", onmousedown: event => event.preventDefault() },
         [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => key(n, () => press(String(n)))),
-        key(icon("erase"), erase, { "aria-label": t("erase") }),
-        key("0", () => press("0")),
-        key(t("ok"), submit, { class: "key key-ok" }));
+        h("div", { class: "pad-row" },
+            key(icon("erase"), erase, { "aria-label": t("erase") }),
+            key("0", () => press("0")),
+            commaKey,
+            key(t("ok"), submit, { class: "key key-ok" })));
     return {
         element,
-        hint: () => t("keysNumber"),
+        hint: () => t(columns ? "keysColumns" : "keysNumber"),
         ask(question) {
             typed = "";
+            columns = question.fact.posed ? posed(tool.sign, question) : null;
+            commaKey.hidden = Boolean(columns) || [question.a, question.b, question.result].every(Number.isInteger);
             refresh();
+            if (columns) return [columns.element];
             output.className = "answer";
             const [before, after] = tool.line(question);
             return [before, output, after];
@@ -80,7 +113,7 @@ function numberPad(onAnswer) {
             element.classList.toggle("locked", isLocked);
             element.querySelectorAll("button").forEach(b => { b.disabled = isLocked; });
         },
-        mark: right => output.classList.add(right ? "right" : "wrong"),
+        mark: right => (columns?.element ?? output).classList.add(right ? "right" : "wrong"),
         stop: () => document.removeEventListener("keydown", onKey),
     };
 }
@@ -96,7 +129,8 @@ const keyboardHint = (text = "") => h("p", { class: "keyboard-hint" }, text);
 function homeView() {
     const profile = store.profile;
     const mine = progress();
-    const suggested = engine.suggestGroup(tool, mine.facts, mine.groups, profile);
+    // the games suggest nothing when they choose by themselves
+    const suggested = mine.chosen && engine.suggestGroup(tool, mine.facts, mine.groups, profile);
     const available = tool.groups(profile);
     const inOrder = groups => available.filter(id => groups.includes(id));
     const hint = h("p", { class: "hint", "aria-live": "polite" });
@@ -108,18 +142,28 @@ function homeView() {
                 hint.textContent = t("needOne");
                 return;
             }
+            mine.chosen = true;
+            letChoose.hidden = false;
             mine.groups = inOrder(box.checked ? [...mine.groups, id] : mine.groups.filter(other => other !== id));
             hint.textContent = "";
             store.save();
         } }), h("span", {}, groupLabel(id))));
+    const letChoose = button(t("chooseForMe"), () => {
+        mine.chosen = false;
+        mine.groups = [];
+        progress();
+        store.save();
+        render();
+    }, "quiet small");
+    letChoose.hidden = !mine.chosen;
     const tile = (href, name, label) => h("a", { class: "tile", href }, icon(name), h("span", {}, label));
 
     return [
         h("section", { class: "hero" },
             h("h1", { tabindex: -1 }, t("title")),
-            h("p", {}, profile.missions === 0 ? t("helloNew") : t("hello", profile))),
+            h("p", {}, t("hello", profile))),
         !store.persistent && h("p", { class: "note" }, t("noStorage")),
-        h("fieldset", { class: "choose" }, h("legend", {}, t("groupsLabel")), h("div", { class: chipClass }, chips), hint),
+        !profile.grade && profile.missions === 0 && h("div", { class: "choose" }, gradePicker(profile, grade => { store.setGrade(profile, grade); render(); }, t("whichGrade"))),
         suggested && h("p", { class: "note" }, t("suggest", { label: groupLabel(suggested) }), " ", button(t("addGroup", { label: groupLabel(suggested) }), () => {
             mine.groups = inOrder([...mine.groups, suggested]);
             store.save();
@@ -127,8 +171,9 @@ function homeView() {
         }, "text")),
         h("div", { class: "launch" },
             h("a", { class: "button start", href: "#mission", "data-enter": "" }, t("startMission")),
-            h("p", { class: "hint" }, t("missionHint")),
-            profile.points >= engine.CARD_PRICE && rewards(profile)),
+            rewards(profile)),
+        h("details", { class: "choose", open: mine.chosen }, h("summary", {}, t("chooseMine")),
+            h("fieldset", {}, h("legend", {}, t("groupsLabel")), h("div", { class: chipClass }, chips), hint), letChoose),
         h("nav", { class: "tiles" },
             tile("#decouvrir", tool.workshop ? "hand" : "book", t("discover")),
             tool.challenge !== false && tile("#defi", "timer", t("challengeShort")),
@@ -137,10 +182,13 @@ function homeView() {
     ];
 }
 
-function missionView(groups = progress().groups) {
+/** `only`: these groups and nothing else, instead of the ones of the player */
+function missionView(only) {
     const profile = store.profile;
     const mine = progress();
-    const queue = engine.buildMission(mine.facts, factsOf(groups), Date.now()).map(ask);
+    const groups = only ?? [...mine.groups];
+    const extra = only || mine.chosen ? undefined : engine.extraFacts(tool, mine.facts, groups, profile);
+    const queue = engine.buildMission(mine.facts, factsOf(groups), Date.now(), Math.random, extra).map(ask);
     const length = queue.length;
     const stickersBefore = stickerCount();
     const missed = new Map();
@@ -195,10 +243,11 @@ function missionView(groups = progress().groups) {
             missed.set(question.key, question);
             queue.push(question);
             const resume = button(t("understood"), next);
+            const isFirst = missed.size === 1 && !isRetry;
             feedback.replaceChildren(h("div", { class: "correction" },
                 h("p", { class: "big" }, t("almost", { solution: tool.solution(question) })),
                 ...explain(question),
-                h("p", { class: "hint" }, t("again")),
+                isFirst ? h("p", { class: "hint" }, t("again")) : null,
                 resume));
             resume.focus();
         }
@@ -215,17 +264,20 @@ function missionView(groups = progress().groups) {
         navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clean up our data
         sound("win");
         const newStickers = stickerCount() - stickersBefore;
+        const added = only ? [] : progress().groups.filter(id => !groups.includes(id));
+        store.save();
         show([
             h("section", { class: "result" },
                 picture(missed.size ? "party" : "trophy", 96),
                 h("h1", { tabindex: -1 }, t("missionDone")),
                 h("p", { class: "big" }, t("firstTry", { n: right, total: length })),
                 h("p", {}, t("earned", { n: earned }), newStickers > 0 && ` ${t("newStickers", { n: newStickers })}`),
+                added.length > 0 && h("p", { class: "note" }, t("newInMissions", { label: t("groupTitle", { label: groupLabel(added.at(-1)) }) })),
                 missed.size > 0 && h("div", {}, h("p", {}, t("toReview")), h("p", { class: "review" },
                     [...missed.values()].map(question => button(tool.solution(question), () => factDialog(question), "quiet small")))),
                 rewards(profile),
                 h("div", { class: "actions" },
-                    mainButton(t("playAgain"), () => show(missionView(groups))),
+                    mainButton(t("playAgain"), () => show(missionView(only))),
                     h("a", { class: "button quiet", href: "#" }, t("home")))),
         ]);
     }
@@ -355,6 +407,7 @@ function worksheetView() {
     let withAnswers = true;
 
     const written = question => {
+        if (question.fact.posed) return posed(tool.sign, question).element;
         if (tool.print) return tool.print(question, t);
         const [before, after] = tool.line(question);
         return [before, "……", after];

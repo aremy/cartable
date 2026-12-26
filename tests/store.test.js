@@ -96,3 +96,16 @@ test("erasing everything leaves nothing in the browser, and nothing of the other
     assert.equal(store.state.profiles.length, 1);
     assert.equal(store.profile.name, "");
 });
+
+test("the school year is kept, and restarts only the games that choose by themselves", () => {
+    const storage = memory();
+    const store = createStore(storage);
+    const progress = chosen => ({ chosen, groups: ["ten"], facts: { "3-1": { level: 2, due: 5 } }, record: 0, missions: 1, best: 9 });
+    Object.assign(store.profile.tools, { additions: progress(true), subtractions: progress(false) });
+    store.setGrade(store.profile, 4);
+    const { profile } = createStore(storage);
+    assert.equal(profile.grade, 4);
+    assert.deepEqual(profile.tools.additions, progress(true));
+    assert.deepEqual(profile.tools.subtractions, { ...progress(false), groups: [] });
+    assert.equal("grade" in cleanState({ version: 2, profiles: [{ grade: 9 }] }).profiles[0], false);
+});

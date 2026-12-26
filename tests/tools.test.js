@@ -10,10 +10,15 @@ import { AVATARS, newProfile } from "../assets/js/core/store.js";
 import { IMAGES } from "../assets/js/core/images.js";
 import { STRINGS, translator } from "../assets/js/core/strings.js";
 import { cleanState } from "../assets/js/core/store.js";
+import { columnsOf, firstCarry, number, round } from "../assets/js/core/operations.js";
 import * as additions from "../assets/js/tools/additions.js";
 import * as subtractions from "../assets/js/tools/subtractions.js";
 import * as fractions from "../assets/js/tools/fractions.js";
 
+/** 7,5 in French, 7.5 in English */
+const value = text => Number(text.replace(",", "."));
+const NUMBER = "(\\d+(?:[.,]\\d+)?)";
+const same = (x, y, message) => assert.ok(Math.abs(x - y) < 1e-9, `${message} (${x} / ${y})`);
 const names = readdirSync(join(import.meta.dirname, "../assets/js/tools"));
 const tools = (await Promise.all(names.map(name => import(`../assets/js/tools/${name}`)))).map(module => module.tool);
 const settings = { max: 12 };
@@ -30,6 +35,10 @@ function sameKeys(fr, en, name) {
 test("both languages have the same texts", () => {
     sameKeys(STRINGS.fr, STRINGS.en, "common");
     for (const tool of tools) sameKeys(tool.strings.fr, tool.strings.en, tool.id);
+});
+
+test("a tool never replaces a common text by accident", () => {
+    for (const tool of tools) assert.deepEqual(Object.keys(tool.strings.fr).filter(key => key in STRINGS.fr), [], tool.id);
 });
 
 test("every text used by the screens exists, for each tool", () => {
@@ -83,11 +92,11 @@ test("every operation is right, turned round or not", () => {
     for (const { tool, fact } of everything.filter(e => e.tool.line)) {
         for (const random of [() => 0.1, () => 0.9]) for (const level of [0, 4]) {
             const question = tool.question(fact, level, random);
-            const [, a, sign, b, result] = tool.solution(question).match(/^(\d+) (.) (\d+) = (\d+)$/);
-            assert.equal(OPERATIONS[sign](+a, +b), +result, tool.solution(question));
+            const [, a, sign, b, result] = tool.solution(question).match(new RegExp(`^${NUMBER} (.) ${NUMBER} = ${NUMBER}$`));
+            same(OPERATIONS[sign](value(a), value(b)), value(result), tool.solution(question));
             const [before, after] = tool.line(question);
-            assert.equal(`${before}${question.answer}${after}`, tool.solution(question));
-            assert.ok(question.answer >= 0 && Number.isInteger(question.answer) && question.answer < 1000);
+            assert.equal(`${before}${number(question.answer)}${after}`, tool.solution(question));
+            assert.ok(question.answer >= 0 && question.answer < 10000 && round(question.answer) === question.answer);
         }
     }
 });
@@ -97,18 +106,19 @@ test("every tip is complete and right, in both languages", () => {
         const question = tool.question(fact, 0, () => 0.9);
         const text = tool.tip(question, translator(lang, tool)).replaceAll("\u00a0", " ");
         assert.ok(text && !/undefined|NaN/.test(text), `${fact.key}: ${text}`);
-        for (const [, x, sign, y, z] of text.matchAll(/(\d+) ([+−×÷]) (\d+) = (\d+)/g)) {
-            assert.equal(OPERATIONS[sign](+x, +y), +z, text);
+        for (const [, x, sign, y, z] of text.matchAll(new RegExp(`${NUMBER} ([+−×÷]) ${NUMBER} = ${NUMBER}`, "g"))) {
+            same(OPERATIONS[sign](value(x), value(y)), value(z), text);
         }
-        if (fact.result !== undefined) assert.match(text, new RegExp(`\\b${fact.result}\\b`), text);
+        if (fact.result !== undefined && !fact.posed) assert.match(text, new RegExp(`\\b${number(fact.result)}\\b`), text);
     }
 });
 
 test("the stops on the number line lead to the result", () => {
     for (const { strategy, tool } of [additions, subtractions]) {
-        for (const { fact } of everything.filter(e => e.tool === tool)) {
-            const { steps } = strategy(fact.a, fact.b);
-            assert.equal(steps.at(-1), fact.result);
+        for (const { fact } of everything.filter(e => e.tool === tool && !e.fact.posed)) {
+            const { steps, up } = strategy(fact.a, fact.b, fact);
+            if (up) assert.deepEqual([steps[0], steps.at(-1)], [fact.b, fact.a], fact.key);
+            else assert.equal(steps.at(-1), fact.result);
             assert.ok(steps.length <= 3 && new Set(steps).size === steps.length || fact.b === 0 || fact.a === 0, fact.key);
         }
     }
@@ -163,4 +173,24 @@ test("badges follow the progress of the player", () => {
     assert.equal(summary(tools, profile).stickers, 1);
     for (const tool of tools) profile.tools[tool.id] = { groups: [], facts: { [everything.find(e => e.tool === tool).fact.key]: { level: 0, due: 0 } }, record: 0, missions: 0, best: 0 };
     assert.ok(won(profile).includes("explorer"));
+});
+
+test("every school year has a starting point in every tool", () => {
+    for (const tool of tools) for (const grade of [1, 2, 3, 4, 5]) {
+        assert.ok(tool.start[grade].length && tool.start[grade].every(id => tool.groups(engineLimits).includes(id)), `${tool.id} ${grade}`);
+    }
+});
+
+test("calculations in columns: carries lead to the result, the French and the English way", () => {
+    const written = everything.filter(e => e.fact.posed);
+    assert.ok(written.length > 100);
+    for (const { tool, fact } of written) {
+        const { columns, decimals } = columnsOf(tool.sign, fact);
+        assert.ok(firstCarry(tool.sign, fact), fact.key);
+        assert.equal(Number(columns.map(c => c.result || "0").reverse().join("")) / 10 ** decimals, fact.result, fact.key);
+        for (const { top, bottom, result, received, carry } of columns) {
+            const [x, y] = [Number(top), Number(bottom)];
+            assert.equal(tool.sign === "+" ? x + y + received - 10 * carry : x + 10 * carry - y - received, Number(result), fact.key);
+        }
+    }
 });

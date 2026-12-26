@@ -1,5 +1,6 @@
 import { h } from "../core/dom.js";
 import { shuffle } from "../core/engine.js";
+import { icon } from "../core/pictures.js";
 import { firstParts, fraction, shape } from "../core/visuals.js";
 
 const MAX_PARTS = 12;
@@ -44,19 +45,19 @@ const strings = {
         suggest: p => `Tu te débrouilles bien. Envie d’essayer « ${p.label} » ?`,
         addGroup: p => `Ajouter « ${p.label} »`,
         discover: "Atelier libre",
-        workshopHint: "Coupe chaque bande, colorie des parts, et regarde le signe changer.",
+        workshopHint: "Coupe, colorie, et regarde le signe changer !",
         gridHint: "Chaque case est une question. Touche une case pour la revoir.",
         howTool: "L’enfant coupe et colorie avant de calculer. Fabriquer 6/8 quand on demande 3/4 est accepté : c’est la même quantité.",
-        cutInto: p => (p.n > 1 ? `Coupé en ${p.n}` : "Pas encore coupé"),
+        cutInto: p => (p.n > 1 ? `${p.n} parts` : "Entier"),
         keysMake: "Au clavier : ↑ ↓ pour couper, → ← pour colorier, puis Entrée",
         keysSame: "Au clavier : → ← pour colorier, puis Entrée",
         keysRead: "Au clavier : 1, 2, 3 ou 4",
         keysCompare: "Au clavier : <, = ou >",
-        less: "Moins de parts", more: "Plus de parts",
+        cut: "Couper", glue: "Recoller", cutFirst: "Coupe en parts égales", thenColour: "Touche les parts à colorier",
         part: p => `Part ${p.n} sur ${p.total}`,
         check: "Valider",
         askMake: "Coupe, puis colorie", askRead: "Quelle part est coloriée ?", askCompare: "Quel signe ?", askSame: "Colorie la même quantité",
-        smaller: "plus petit que", equal: "égal à", bigger: "plus grand que",
+        smaller: "plus petit", equal: "égal", bigger: "plus grand",
         coloured: p => `${p.n} sur ${p.d}`,
         bar: "Bande", disc: "Disque",
         tipParts: p => `En bas, en combien de parts égales on coupe : ${p.d}. En haut, combien on en colorie : ${p.n}.`,
@@ -74,19 +75,19 @@ const strings = {
         suggest: p => `You’re doing well. Fancy trying “${p.label}”?`,
         addGroup: p => `Add “${p.label}”`,
         discover: "Free workshop",
-        workshopHint: "Cut each bar, colour some parts, and watch the sign change.",
+        workshopHint: "Cut, colour, and watch the sign change!",
         gridHint: "Each square is a question. Tap one to see it again.",
         howTool: "The child cuts and colours before calculating. Making 6/8 when asked for 3/4 is accepted: it is the same amount.",
-        cutInto: p => (p.n === 1 ? "Not cut yet" : `Cut into ${p.n}`),
+        cutInto: p => (p.n === 1 ? "Whole" : `${p.n} parts`),
         keysMake: "On a keyboard: ↑ ↓ to cut, → ← to colour, then Enter",
         keysSame: "On a keyboard: → ← to colour, then Enter",
         keysRead: "On a keyboard: 1, 2, 3 or 4",
         keysCompare: "On a keyboard: <, = or >",
-        less: "Fewer parts", more: "More parts",
+        cut: "Cut", glue: "Stick back", cutFirst: "Cut into equal parts", thenColour: "Tap the parts to colour",
         part: p => `Part ${p.n} of ${p.total}`,
         check: "Check",
         askMake: "Cut, then colour", askRead: "How much is coloured?", askCompare: "Which sign?", askSame: "Colour the same amount",
-        smaller: "smaller than", equal: "equal to", bigger: "bigger than",
+        smaller: "smaller", equal: "equal", bigger: "bigger",
         coloured: p => `${p.n} out of ${p.d}`,
         bar: "Bar", disc: "Disc",
         tipParts: p => `At the bottom, how many equal parts we cut: ${p.d}. At the top, how many we colour: ${p.n}.`,
@@ -122,9 +123,22 @@ function cutter(kind, t, onChange, fixed) {
         filled = new Set();
         draw();
     };
-    const less = h("button", { type: "button", class: "key", "aria-label": t("less"), onclick: () => change(-1) }, "−");
-    const more = h("button", { type: "button", class: "key", "aria-label": t("more"), onclick: () => change(1) }, "+");
-    const notify = () => onChange?.([filled.size, parts]);
+    const less = h("button", { type: "button", class: "key", onclick: () => change(-1) }, icon("glue"), h("span", {}, t("glue")));
+    const more = h("button", { type: "button", class: "key snip", onclick: () => { change(1); replay(more); } }, icon("scissors"), h("span", {}, t("cut")));
+    /** What to do now: cut, then colour. Leaves once the child has got it */
+    const next = h("p", { class: "next-step" });
+    const notify = () => {
+        const cutting = parts === 1;
+        next.replaceChildren(icon(cutting ? "scissors" : "brush"), t(cutting ? "cutFirst" : "thenColour"));
+        next.classList.toggle("done", filled.size > 0);
+        more.classList.toggle("wanted", cutting && !filled.size);
+        onChange?.([filled.size, parts]);
+    };
+    const replay = element => {
+        element.classList.remove("snipping");
+        void element.offsetWidth; // starts the animation again
+        element.classList.add("snipping");
+    };
     function draw() {
         holder.replaceChildren(shape(kind, parts, filled, t("cutInto", { n: parts }), notify, (n, total) => t("part", { n, total })));
         label.textContent = t("cutInto", { n: parts });
@@ -134,7 +148,7 @@ function cutter(kind, t, onChange, fixed) {
     }
     draw();
     return {
-        element: h("div", { class: "cutter" }, holder, fixed ? null : h("div", { class: "cuts" }, less, label, more)),
+        element: h("div", { class: "cutter" }, holder, fixed ? null : h("div", { class: "cuts" }, less, label, more), next),
         get value() { return [filled.size, parts]; },
         /** One part more (1) or less (-1) */
         cut(delta) { if (!fixed && parts + delta >= 1 && parts + delta <= MAX_PARTS) change(delta); },
@@ -156,7 +170,7 @@ function input(onAnswer, t) {
     let question;
     let heading;
     let board = null;
-    const choose = (label, value, name) => h("button", { type: "button", class: "key", "aria-label": name, onclick: () => onAnswer(value) }, label);
+    const choose = (label, value, name, caption) => h("button", { type: "button", class: "key", "aria-label": name, onclick: () => onAnswer(value) }, label, caption && h("small", {}, caption));
     const submit = () => { if (board.value[0]) onAnswer(board.value); };
     const onKey = event => {
         if (event.ctrlKey || event.metaKey || event.altKey || element.inert || document.querySelector("dialog[open]")) return;
@@ -201,7 +215,7 @@ function input(onAnswer, t) {
                 element.replaceChildren(...[
                     // the drawings help at first, then the child does without
                     question.level < 2 && h("div", { class: "pair" }, picture("bar", one, t), picture("bar", two, t)),
-                    h("div", { class: "choices three" }, choose("<", -1, t("smaller")), choose("=", 0, t("equal")), choose(">", 1, t("bigger"))),
+                    h("div", { class: "choices three" }, ...[["<", -1, t("smaller")], ["=", 0, t("equal")], [">", 1, t("bigger")]].map(([sign, value, name]) => choose(sign, value, name, name))),
                 ].filter(Boolean));
             }
             heading = {
@@ -249,6 +263,8 @@ export const tool = {
     id: "fractions",
     strings,
     defaults: ["make", "read"],
+    /** Where a child starts, by school year (CP = 1, CM2 = 5) */
+    start: { 1: ["make"], 2: ["make", "read"], 3: ["make", "read", "compare"], 4: ["read", "compare"], 5: ["compare", "same"] },
     order: Object.keys(GROUPS),
     groups: () => Object.keys(GROUPS),
     label: (id, t) => t(id),

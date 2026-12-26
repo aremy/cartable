@@ -1,4 +1,5 @@
 import { h, svg } from "./dom.js";
+import { columnsOf, isEnglish, number } from "./operations.js";
 
 /** a rows of b dots, with a gap after 5 to count at a glance */
 export function dots(a, b, label) {
@@ -34,13 +35,55 @@ export function numberLine(steps, label) {
         const middle = (x(from) + x(to)) / 2;
         root.append(
             svg("path", { d: `M${x(from)} 58Q${middle} 14 ${x(to)} 58`, class: "jump" }),
-            svg("text", { x: middle, y: 24 }, `${to > from ? "+" : "−"}${Math.abs(to - from)}`));
+            svg("text", { x: middle, y: 24 }, `${to > from ? "+" : "−"}${number(Math.abs(to - from))}`));
     }
     // two stops very close to each other: write one of the numbers lower
     steps.forEach((n, i) => root.append(
         svg("circle", { cx: x(n), cy: 62, r: 5 }),
-        svg("text", { x: x(n), y: i === 1 && steps.length === 3 && steps.some(s => s !== n && Math.abs(x(s) - x(n)) < 26) ? 94 : 82, class: "stop" }, n)));
+        svg("text", { x: x(n), y: i === 1 && steps.length === 3 && steps.some(s => s !== n && Math.abs(x(s) - x(n)) < 40) ? 94 : 82, class: "stop" }, number(n))));
     return h("figure", { class: "array" }, root, h("figcaption", {}, label));
+}
+
+/**
+ * A calculation written in columns. `solved` shows the result and the carries, the French way
+ * (one more below, on the left) or the English way (borrowed from the next digit).
+ * `fill(typed)` writes the digits of an answer, from right to left as on paper.
+ */
+export function posed(sign, question, { solved = false } = {}) {
+    const { columns, decimals } = columnsOf(sign, question);
+    const last = columns.length - 1;
+    const small = text => h("small", {}, text);
+    const topOf = ({ top, received, carry }) => {
+        if (!solved) return [top];
+        if (sign === "+") return [received ? small("1") : null, top];
+        if (!isEnglish()) return [carry ? small("1") : null, top];
+        const left = Number(top) - received + 10 * carry;
+        return received || carry ? [small(left), h("s", {}, top)] : [top];
+    };
+    const bottomOf = ({ bottom, received }) => [bottom, solved && sign === "−" && !isEnglish() && received ? small("+1") : null];
+    // zeros that the numbers do not show: 12,4 is 12,40 in the correction only
+    const hidden = (value, i) => !solved && i < decimals - (number(value).split(/[.,]/)[1]?.length ?? 0);
+    const cells = columns.map(column => h("output", { class: "cell" }, solved ? column.result : ""));
+    const row = (name, before, draw, value) => h("span", { class: `row ${name}` }, h("span", { class: "cell sign" }, before),
+        columns.map((_, i) => last - i).flatMap(i => [
+            draw(columns[i], i),
+            i === decimals && decimals > 0 && h("span", { class: "comma" }, value === undefined || !Number.isInteger(value) || solved ? number(0.5)[1] : ""),
+        ]));
+    const digit = (of, value) => (column, i) => h("span", { class: "cell" }, hidden(value, i) ? "" : of(column));
+    const element = h("span", { class: solved ? "posed solved" : "posed", role: "group", "aria-label": `${number(question.a)} ${sign} ${number(question.b)}${solved ? ` = ${number(question.result)}` : ""}` },
+        row("", "", digit(topOf, question.a), question.a), row("", sign, digit(bottomOf, question.b), question.b), row("total", "", (_, i) => cells[i]));
+    return {
+        element, decimals,
+        length: columns.length,
+        get figure() { return h("figure", { class: "array" }, element); },
+        fill(typed) {
+            const digits = [...typed].reverse();
+            cells.forEach((cell, i) => {
+                cell.textContent = digits[i] ?? "";
+                cell.classList.toggle("current", i === digits.length);
+            });
+        },
+    };
 }
 
 /** Stacked fraction */

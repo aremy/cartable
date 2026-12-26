@@ -15,6 +15,12 @@ export const CARD_PRICE = 10;
 export const RECORD_BONUS = 5;
 export const CHALLENGE_SECONDS = 60;
 
+/** How missions adapt by themselves: questions borrowed from the next series, or from the previous one */
+export const HARDER_FACTS = 3;
+export const EASIER_FACTS = 3;
+/** Answers needed before judging how a series is going */
+const ENOUGH = 6;
+
 /** Days to wait before the next review, by level */
 const REVIEW_DAYS = [0, 0, 1, 3, 10];
 
@@ -67,9 +73,12 @@ function prioritize(known, pool, now, random) {
  * The facts of a mission. What is already known only fills the gaps.
  * Starts with the best known one, for confidence.
  */
-export function buildMission(known, pool, now, random = Math.random) {
+export function buildMission(known, pool, now, random = Math.random, extra = { facts: [], count: 0 }) {
+    const keys = new Set(pool.map(f => f.key));
+    const others = prioritize(known, extra.facts.filter(f => !keys.has(f.key)), now, random);
     const { due, fresh, early } = prioritize(known, pool, now, random);
     const chosen = [
+        ...[...others.fresh, ...others.due, ...others.early].slice(0, extra.count),
         ...due.slice(0, MISSION_LENGTH),
         ...fresh.slice(0, MAX_NEW_FACTS),
         ...early,
@@ -90,9 +99,52 @@ export function buildWorksheet(known, pool, count, now, random = Math.random) {
  * Next fact of the challenge: known ones if there are enough of them, never the same in a row
  */
 export function pickChallengeFact(known, pool, previousKey, random = Math.random) {
+    // no time for written calculations in columns, unless there is nothing else
+    const quick = pool.filter(f => !f.posed);
+    if (quick.length) pool = quick;
     const familiar = pool.filter(f => levelOf(known, f.key) >= 1);
     const candidates = (familiar.length >= 5 ? familiar : pool).filter(f => f.key !== previousKey);
     return candidates[Math.floor(random() * candidates.length)];
+}
+
+/** Share of the facts already met that are known, or null when it is too early to say */
+function successRate(known, facts) {
+    const seen = facts.filter(f => known[f.key]);
+    return seen.length < ENOUGH ? null : seen.filter(f => levelOf(known, f.key) >= 1).length / seen.length;
+}
+const goesWell = (known, facts) => (successRate(known, facts) ?? 0) >= 0.75;
+
+/** The hardest of these groups, with the ones just before and after it */
+function around(tool, groupIds, settings) {
+    const available = tool.groups(settings);
+    const order = tool.order.filter(id => available.includes(id));
+    const last = Math.max(...groupIds.map(id => order.indexOf(id)));
+    return { previous: order[last - 1], hardest: order[last], next: order[last + 1] };
+}
+
+/** Where to start: the school year (1 to 5) only chooses the first groups, everything else stays open */
+export const startGroups = (tool, grade) => [...(tool.start[grade] ?? tool.defaults)];
+
+/**
+ * What to slip into a mission besides the current groups: a taste of the next one when all goes well,
+ * some of the previous one when it is hard. Nothing tells the child.
+ */
+export function extraFacts(tool, known, groupIds, settings) {
+    const { previous, hardest, next } = around(tool, groupIds, settings);
+    const rate = successRate(known, tool.facts(hardest, settings));
+    if (rate !== null && rate >= 0.75 && next) return { facts: tool.facts(next, settings), count: HARDER_FACTS };
+    if (rate !== null && rate < 0.5 && previous) return { facts: tool.facts(previous, settings), count: EASIER_FACTS };
+    return { facts: [], count: 0 };
+}
+
+/** The groups, with the next ones once their first questions went well */
+export function climb(tool, known, groupIds, settings) {
+    const groups = [...groupIds];
+    for (;;) {
+        const { next } = around(tool, groups, settings);
+        if (!next || !goesWell(known, tool.facts(next, settings))) return groups;
+        groups.push(next);
+    }
 }
 
 /** Next group to suggest once every fact of the current ones has been answered well at least twice */
