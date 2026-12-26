@@ -26,6 +26,8 @@ function cleanProgress(raw) {
         facts[key] = { level: int(fact?.level, 0, 4, 0), due: Number.isFinite(fact?.due) ? fact.due : 0 };
     }
     return {
+        // did the child choose the groups? Otherwise they follow the progress
+        ...(typeof raw?.chosen === "boolean" && { chosen: raw.chosen }),
         groups: [...new Set(list(raw?.groups).filter(id => typeof id === "string"))].slice(0, 20),
         facts,
         record: int(raw?.record, 0, 1e4, 0),
@@ -51,6 +53,7 @@ function cleanProfile(raw, index) {
         name: typeof raw?.name === "string" ? raw.name.slice(0, 20) : "",
         avatar: AVATARS.includes(raw?.avatar) ? raw.avatar : base.avatar,
         max: raw?.max === 12 ? 12 : 10,
+        ...(int(raw?.grade, 1, 5, 0) && { grade: raw.grade }), // school year, CP = 1 to CM2 = 5
         points: int(raw?.points, 0, 1e6, 0),
         images: [...new Set(list(raw?.images).filter(id => typeof id === "string"))].slice(0, 200),
         missions: int(raw?.missions, 0, 1e6, 0),
@@ -115,6 +118,13 @@ export function createStore(storage) {
             state.profiles = state.profiles.filter(p => p.id !== id);
             if (!state.profiles.length) state.profiles = newState().profiles;
             if (!state.profiles.some(p => p.id === state.current)) state.current = state.profiles[0].id;
+            save();
+        },
+        /** The school year only moves the starting point of the games that choose by themselves */
+        setGrade(profile, grade) {
+            if (profile.grade === grade) return;
+            if (grade) profile.grade = grade; else delete profile.grade;
+            for (const progress of Object.values(profile.tools)) if (progress.chosen === false) progress.groups = [];
             save();
         },
         /** Start again from nothing, keeping who the player is: name, animal and tables up to 10 or 12 */

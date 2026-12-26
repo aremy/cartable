@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as engine from "../assets/js/core/engine.js";
 import { tool as tables } from "../assets/js/tools/tables.js";
+import { tool as subtractions } from "../assets/js/tools/subtractions.js";
 import { tool as additions } from "../assets/js/tools/additions.js";
 
 const NOW = Date.UTC(2026, 0, 10);
@@ -79,4 +80,46 @@ test("suggests the next group when the current ones are known", () => {
     assert.equal(engine.suggestGroup(tables, known(facts(2, 5, 10), 2, NOW), ["2", "5", "10"], TEN), "1");
     const all = tables.groups(TEN);
     assert.equal(engine.suggestGroup(tables, known(facts(...all), 4, NOW), all, TEN), null);
+});
+
+const series = id => subtractions.facts(id, TEN);
+const answered = (id, level, count = 6) => known(series(id).slice(0, count), level, NOW);
+
+test("missions adapt: harder questions when all goes well, easier ones when it does not, nothing before knowing", () => {
+    const extra = (state, groups) => engine.extraFacts(subtractions, state, groups, TEN);
+    assert.equal(extra({}, ["twenty"]).count, 0);
+    assert.equal(extra(answered("twenty", 1, 5), ["twenty"]).count, 0);
+    assert.deepEqual(extra(answered("twenty", 1), ["twenty"]), { facts: series("tens"), count: engine.HARDER_FACTS });
+    assert.deepEqual(extra(answered("twenty", 0), ["twenty"]), { facts: series("ten"), count: engine.EASIER_FACTS });
+    assert.equal(extra(answered("ten", 0), ["ten"]).count, 0);
+    const hardest = subtractions.order.at(-1);
+    assert.equal(extra(answered(hardest, 1), [hardest]).count, 0);
+});
+
+test("the extra questions are in the mission, which keeps its length", () => {
+    const state = answered("twenty", 1);
+    const extra = engine.extraFacts(subtractions, state, ["twenty"], TEN);
+    const mission = engine.buildMission(state, series("twenty"), NOW, Math.random, extra);
+    const harder = new Set(series("tens").map(f => f.key));
+    assert.equal(new Set(mission.map(f => f.key)).size, engine.MISSION_LENGTH);
+    assert.equal(mission.filter(f => harder.has(f.key)).length, engine.HARDER_FACTS);
+});
+
+test("the next series joins once its first questions went well, one after the other", () => {
+    const climb = state => engine.climb(subtractions, state, ["twenty"], TEN);
+    assert.deepEqual(climb({}), ["twenty"]);
+    assert.deepEqual(climb(answered("tens", 0)), ["twenty"]);
+    assert.deepEqual(climb(answered("tens", 1)), ["twenty", "tens"]);
+    assert.deepEqual(climb({ ...answered("tens", 1), ...answered("unit", 2) }), ["twenty", "tens", "unit"]);
+});
+
+test("the school year only moves the starting point", () => {
+    assert.deepEqual(engine.startGroups(subtractions, undefined), subtractions.defaults);
+    assert.notDeepEqual(engine.startGroups(subtractions, 1), engine.startGroups(subtractions, 5));
+});
+
+test("the challenge leaves out the calculations in columns, unless there is nothing else", () => {
+    const pool = [...series("three"), ...series("ten")];
+    for (let i = 0; i < 100; i++) assert.ok(!engine.pickChallengeFact({}, pool).posed);
+    assert.ok(engine.pickChallengeFact({}, series("three")).posed);
 });

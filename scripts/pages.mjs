@@ -14,7 +14,7 @@ const TOOLS = [
     {
         id: "tables",
         titles: { fr: "Tables de multiplication", en: "Times tables" },
-        hints: { fr: "Des missions de 10 questions, avec une astuce pour chaque calcul.", en: "Missions of 10 questions, with a tip for every fact." },
+        hints: { fr: "7 × 8", en: "7 × 8" },
         search: {
             fr: ["Tables de multiplication, réviser en jouant", "Apprendre ses tables de multiplication en jouant : missions de 10 questions, astuces, gommettes et images à collectionner. Gratuit, sans compte."],
             en: ["Times tables practice game", "Learn the times tables through play: missions of 10 questions, tips, stickers and pictures to collect. Free, no account."],
@@ -23,25 +23,25 @@ const TOOLS = [
     {
         id: "additions",
         titles: { fr: "Additions", en: "Addition" },
-        hints: { fr: "Compléments à 10, doubles, passage de la dizaine.", en: "Number bonds to 10, doubles, going through the ten." },
+        hints: { fr: "6 + 5", en: "6 + 5" },
         search: {
-            fr: ["Additions, calcul mental en jouant", "S’entraîner aux additions : compléments à 10, doubles, dizaines, nombres à deux chiffres. Gratuit, sans compte."],
-            en: ["Addition practice game", "Practise addition: number bonds to 10, doubles, tens, two-digit numbers. Free, no account."],
+            fr: ["Additions, calcul mental en jouant", "S’entraîner aux additions : compléments à 10, doubles, dizaines, puis en colonnes et à virgule. Gratuit, sans compte."],
+            en: ["Addition practice game", "Practise addition: number bonds to 10, doubles, tens, then in columns and with decimals. Free, no account."],
         },
     },
     {
         id: "subtractions",
         titles: { fr: "Soustractions", en: "Subtraction" },
-        hints: { fr: "Enlever, reculer, et s’aider de l’addition.", en: "Taking away, counting back, and using addition." },
+        hints: { fr: "13 − 4", en: "13 − 4" },
         search: {
-            fr: ["Soustractions, calcul mental en jouant", "S’entraîner aux soustractions jusqu’à 10, 20 puis 100, avec une astuce pour chaque calcul. Gratuit, sans compte."],
-            en: ["Subtraction practice game", "Practise subtraction up to 10, 20 then 100, with a tip for every one. Free, no account."],
+            fr: ["Soustractions, calcul mental en jouant", "S’entraîner aux soustractions jusqu’à 10, 20, 100, puis en colonnes et à virgule, avec une astuce pour chaque calcul. Gratuit, sans compte."],
+            en: ["Subtraction practice game", "Practise subtraction up to 10, 20 and 100, then in columns and with decimals, with a tip for every one. Free, no account."],
         },
     },
     {
         id: "divisions",
         titles: { fr: "Divisions", en: "Division" },
-        hints: { fr: "Partager en parts égales, avec l’aide des tables.", en: "Sharing equally, with help from the times tables." },
+        hints: { fr: "20 ÷ 5", en: "20 ÷ 5" },
         search: {
             fr: ["Divisions, réviser en jouant", "S’entraîner aux divisions qui tombent juste, en s’appuyant sur les tables de multiplication. Gratuit, sans compte."],
             en: ["Division practice game", "Practise division without remainders, building on the times tables. Free, no account."],
@@ -50,7 +50,7 @@ const TOOLS = [
     {
         id: "fractions",
         titles: { fr: "Fractions", en: "Fractions" },
-        hints: { fr: "Couper, colorier et comparer des parts.", en: "Cutting, colouring and comparing parts." },
+        hints: { fr: "Couper et colorier", en: "Cut and colour" },
         search: {
             fr: ["Fractions, couper, colorier et comparer", "Comprendre les fractions en manipulant : fabriquer, lire, comparer, trouver des fractions égales. Gratuit, sans compte."],
             en: ["Fractions to cut, colour and compare", "Understand fractions hands-on: make them, read them, compare them, find equal ones. Free, no account."],
@@ -152,11 +152,11 @@ ${TOOLS.map(tool => `      <li><a href="${link(here, PATHS[tool.id][lang])}">
         ${icon(root, "next")}
       </a></li>`).join("\n")}
     </ul>
-    <section class="adults">
-      <h2>${text.adults}</h2>
+    <details class="adults">
+      <summary>${text.adults}</summary>
       <p>${text.privacy}</p>
       <p><a href="${link(here, PATHS.success[lang])}#parents">${text.parents}</a></p>
-    </section>
+    </details>
   </main>`);
 
         const main = title => `  <main id="app" class="page">

@@ -2,7 +2,7 @@
  * Offline mode: network first, so that a new version shows up at once, saved copy otherwise.
  * Add every new page or file here (a test checks that nothing is missing).
  */
-const CACHE = "cartable-3";
+const CACHE = "cartable-4";
 const FILES = [
     "./",
     "en/",

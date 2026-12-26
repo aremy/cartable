@@ -9,8 +9,8 @@ Des outils gratuits pour réviser les maths en jouant, en français et en anglai
 | Outil | Ce qu'on y travaille |
 |---|---|
 | **Tables de multiplication** | De 1 à 10, ou jusqu'à 12 au choix des parents |
-| **Additions** | Jusqu'à 10 et 20, compléments à 10, doubles, dizaines, nombres à deux chiffres |
-| **Soustractions** | Jusqu'à 10 et 20, dizaines, nombres à deux chiffres |
+| **Additions** | Jusqu’à 10 et 20, compléments à 10 et à 100, doubles, dizaines, centaines, en colonnes, nombres à virgule |
+| **Soustractions** | Jusqu’à 10 et 20, dizaines, nombres proches, depuis 100 et 1000, en colonnes avec retenues, nombres à virgule |
 | **Divisions** | Divisions qui tombent juste, appuyées sur les tables |
 | **Fractions** | Fabriquer, lire, comparer, fractions égales, et un atelier libre pour couper et colorier |
 
@@ -31,6 +31,7 @@ Tous fonctionnent de la même façon et partagent les bons points et l'album.
 |---|---|
 | **Partout** | Entrée lance la mission, valide la réponse et passe à la suite |
 | **Calculs** | Les chiffres (sans Maj sur un clavier français), Retour arrière, puis Entrée ou `=` |
+| **Calculs en colonnes** | Les chiffres de droite à gauche, comme sur papier, puis Entrée |
 | **Fractions à fabriquer** | ↑ ↓ pour couper, → ← pour colorier, puis Entrée |
 | **Fractions à lire** | 1, 2, 3 ou 4 |
 | **Fractions à comparer** | `<`, `=` ou `>` |
@@ -39,6 +40,7 @@ Tous fonctionnent de la même façon et partagent les bons points et l'album.
 
 - **Répétition espacée.** Un calcul réussi revient au bout de 1 jour, puis 3, puis 10. Une erreur le fait revenir tout de suite.
 - **Moitié moins à apprendre.** 3 × 7 et 7 × 3 sont un seul calcul : 55 au lieu de 100. Même chose pour les additions.
+- **Des missions qui s’adaptent.** Quand la série la plus difficile va bien, 3 questions de la suivante se glissent dans la mission, et cette série s’ajoute dès qu’elle va bien aussi. Si c’est dur, 3 questions plus faciles reviennent. La classe (CP à CM2, facultative) ne choisit que le point de départ : l’enfant ne voit jamais de niveau. S’il choisit lui-même ses exercices, le jeu n’y touche plus.
 - **Peu de nouveautés à la fois.** Au plus 6 nouveaux calculs par mission quand il y a de quoi réviser.
 - **Aucune punition.** On ne perd jamais de bons points, et la mission n'est pas chronométrée.
 - **Dans les deux sens.** Un calcul bien su est parfois demandé à l'envers : 7 × ? = 56, 8 + ? = 15.
@@ -97,7 +99,7 @@ tests/                           tests automatiques
 
 ### Modifier une page ou ajouter un outil
 
-1. Créer `assets/js/tools/<outil>.js` sur le modèle de `divisions.js`, le plus court. Il exporte `tool` : ses séries, ses questions, ses astuces et ses textes en français et en anglais.
+1. Créer `assets/js/tools/<outil>.js` sur le modèle de `divisions.js`, le plus court. Il exporte `tool` : ses séries de la plus facile à la plus difficile (`order`), celles de départ par classe (`start`), ses questions, ses astuces et ses textes en français et en anglais.
 2. Ajouter son adresse et son icône dans `assets/js/core/paths.js`, son nom dans `assets/js/main.js` et ses textes dans la liste `TOOLS` de `scripts/pages.mjs`, puis lancer `npm run pages` pour écrire les pages.
 3. Déclarer les nouveaux fichiers dans `sw.js`, changer le numéro de `CACHE`, et ajouter le nouveau dossier à la ligne `cp` de `.github/workflows/test.yml`.
 4. Lancer `npm test` : les oublis, les textes manquants et les calculs faux sont signalés.

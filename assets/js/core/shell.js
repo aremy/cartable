@@ -7,7 +7,7 @@ import { play } from "./sound.js";
 import { AVATARS, createStore } from "./store.js";
 import * as engine from "./engine.js";
 import { IMAGES } from "./images.js";
-import { AVATAR_PICTURES, avatar, picture } from "./pictures.js";
+import { AVATAR_PICTURES, avatar, icon, picture } from "./pictures.js";
 import { translator } from "./strings.js";
 
 /** `tool` is missing on the pages that are not a game */
@@ -89,23 +89,43 @@ function exchangeDialog() {
     const profile = store.profile;
     const missing = engine.shuffle(IMAGES.filter(image => !profile.images.includes(image.id))).slice(0, 3);
     let chosen = null;
-    openDialog(t("chooseCard"), close => h("div", { class: "cards" }, missing.map((image, i) =>
-        h("button", { type: "button", class: "card-back", "aria-label": t("cardBack", { n: i + 1 }), onclick: () => {
+    openDialog(t("chooseCard"), close => [h("p", { class: "center" }, t("chooseCardHow")), h("div", { class: "cards" }, missing.map((image, i) =>
+        h("button", { type: "button", class: "card-back", "aria-label": t("cardBack", { n: i + 1 }), onclick: event => {
             if (chosen) return;
             chosen = image;
             profile.points -= engine.CARD_PRICE;
             profile.images.push(image.id);
             store.save();
             sound("win");
-            close();
-        } }, picture("backpack", 48)))), () => { if (chosen) imageDialog(chosen, true); });
+            // turn the card over, then show it in full
+            const card = event.currentTarget;
+            card.classList.add("turned");
+            card.replaceChildren(picture(image.id, 64));
+            setTimeout(close, 900);
+        } }, "?")))], () => { if (chosen) imageDialog(chosen, true); });
 }
 
+/** Ten dots to fill, then a picture to choose */
 function rewards(profile) {
     if (profile.images.length >= IMAGES.length) return null;
-    return profile.points >= engine.CARD_PRICE
-        ? button(t("exchange"), exchangeDialog, "reward")
-        : h("p", {}, t("pointsLeft", { n: engine.CARD_PRICE - profile.points }));
+    const { points } = profile;
+    const ready = points >= engine.CARD_PRICE;
+    const pictures = Math.min(Math.floor(points / engine.CARD_PRICE), IMAGES.length - profile.images.length);
+    const track = h("div", { class: ready ? "track ready" : "track", role: "img", "aria-label": t("trackLabel", { n: points, total: engine.CARD_PRICE }) },
+        Array.from({ length: engine.CARD_PRICE }, (_, i) => h("i", { class: i < points ? "on" : null })), icon("gift"));
+    let choose = null;
+    if (ready) {
+        choose = button("", exchangeDialog, "reward");
+        choose.append(icon("gift"), t("exchange", { n: pictures }));
+    }
+    return h("div", { class: "rewards" }, track,
+        choose ?? h("p", { class: "hint" }, points || profile.images.length ? t("pointsLeft", { n: engine.CARD_PRICE - points }) : t("rewardHow")));
+}
+
+/** The school year only chooses where the games start: the exercises themselves never show a level */
+function gradePicker(profile, onPick, label) {
+    return h("fieldset", { class: "plain" }, h("legend", {}, label), h("div", { class: "chips wide grades" }, t("grades").map((name, i) =>
+        h("label", { class: "chip" }, h("input", { type: "radio", name: `grade-${profile?.id ?? "new"}`, value: i + 1, checked: profile?.grade === i + 1, onchange: () => onPick(i + 1) }), h("span", {}, name)))));
 }
 
 function profileDialog() {
@@ -131,11 +151,13 @@ function editProfile(profile) {
     openDialog(profile ? t("edit") : t("addChild"), close => {
         const name = h("input", { id: "name", type: "text", maxlength: 20, autocomplete: "off", value: profile?.name ?? "" });
         const current = profile?.avatar ?? AVATARS.find(a => !store.state.profiles.some(p => p.avatar === a)) ?? AVATARS[0];
+        let grade = profile?.grade;
         const form = h("form", { onsubmit: event => {
             event.preventDefault();
             const animal = form.elements.avatar.value;
             if (profile) Object.assign(profile, { name: name.value.trim(), avatar: animal });
             else store.addProfile(name.value.trim(), animal);
+            store.setGrade(store.state.profiles.find(p => p === profile) ?? store.profile, grade);
             store.save();
             close();
             render();
@@ -143,6 +165,7 @@ function editProfile(profile) {
             h("label", { for: "name" }, t("childName")), name,
             h("fieldset", { class: "avatars" }, h("legend", {}, t("avatar")), AVATARS.map(a =>
                 h("label", {}, h("input", { type: "radio", name: "avatar", value: a, checked: a === current }), h("span", {}, picture(AVATAR_PICTURES[a]))))),
+            gradePicker(profile, value => { grade = value; }, t("grade")),
             h("div", { class: "actions" },
                 h("button", { type: "submit", class: "button" }, t("save")),
                 button(t("cancel"), close, "quiet")));
@@ -157,7 +180,7 @@ function albumView() {
     return [
         h("h1", { tabindex: -1 }, t("album")),
         h("p", { class: "hint" }, t("albumHint", { n: profile.images.length, total: IMAGES.length }), " · ", t("points", { n: profile.points })),
-        profile.missions === 0 && !profile.images.length && profile.points < engine.CARD_PRICE ? h("p", {}, t("albumEmpty")) : rewards(profile),
+        rewards(profile),
         h("ul", { class: "album" }, IMAGES.map((image, i) => h("li", {}, profile.images.includes(image.id)
             ? h("button", { type: "button", "aria-label": t("imageFact", { ...image, ...image[lang] }), onclick: () => imageDialog(image, false) }, imageCard(image))
             : h("div", { class: "picture locked", role: "img", "aria-label": t("lockedImage", { n: i + 1 }) }, i + 1)))),
@@ -191,6 +214,7 @@ function parentsView() {
             toggle(t("sound"), store.state.sound, event => { store.state.sound = event.target.checked; store.save(); sound("right"); }),
             store.state.profiles.map(p => h("div", { class: "child" },
                 h("p", {}, avatar(p.avatar), " ", h("strong", {}, p.name || t("player")), h("br"), t("summary", { missions: p.missions, days: p.days.length })),
+                gradePicker(p, grade => store.setGrade(p, grade), t("grade")),
                 toggle(t("upTo12", p), p.max === 12, event => {
                     p.max = event.target.checked ? 12 : 10;
                     store.save();
@@ -255,5 +279,5 @@ function run(own) {
     render();
 }
 
-return { lang, t, store, onLeave, stop, today, sound, button, mainButton, explain, factDialog, imageCard, rewards, show, render, run };
+return { lang, t, store, onLeave, stop, today, sound, button, mainButton, explain, factDialog, imageCard, rewards, gradePicker, show, render, run };
 }
