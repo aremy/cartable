@@ -1,0 +1,29 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
+
+const root = join(import.meta.dirname, "..");
+const files = readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => relative(root, join(entry.parentPath, entry.name)).replaceAll("\\", "/"))
+    .filter(path => !/^(\.git|node_modules)/.test(path));
+const pages = files.filter(path => path.endsWith(".html"));
+const target = path => (path === "" || path.endsWith("/") || path === "." ? join(path, "index.html") : path);
+
+test("the offline list has every file of the site, and only existing ones", () => {
+    const listed = [...readFileSync(join(root, "sw.js"), "utf8").match(/FILES = \[([^\]]+)/)[1].matchAll(/"([^"]+)"/g)]
+        .map(([, path]) => target(path));
+    const expected = files.filter(path => pages.includes(path) || path.endsWith(".webmanifest") || (path.startsWith("assets/") && !path.endsWith(".txt")));
+    assert.deepEqual(listed.sort(), expected.sort());
+});
+
+test("links between pages and files are not broken, and stay relative", () => {
+    for (const page of pages) {
+        for (const [, url] of readFileSync(join(root, page), "utf8").matchAll(/(?:href|src)="([^"#]*)(?:#[^"]*)?"/g)) {
+            if (!url || url.startsWith("https://aremy.github.io/cartable/")) continue;
+            assert.ok(!/^(\/|https?:)/.test(url), `${page}: ${url}`);
+            assert.ok(existsSync(join(root, target(join(dirname(page), url) + (url.endsWith("/") ? "" : "")))), `${page}: ${url}`);
+        }
+    }
+});
