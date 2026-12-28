@@ -60,7 +60,7 @@ Il permet aussi, à tout moment, de remettre un joueur à zéro (son prénom et 
 Google Analytics 4 (`assets/js/core/audience.js`), sur le modèle de `aremy/deputies` et avec le même flux : le chemin `/cartable/` distingue ce site des autres.
 
 - **Avant l'accord d'un parent**, rien n'est chargé ni déposé. La question est posée sur l'accueil, sous les jeux, jamais pendant un jeu. Elle revient après 6 mois et se change dans le « Coin des parents ».
-- **Événements** : `page_view`, `mission_terminee`, `defi_termine`, `impression`, avec le jeu (`jeu`). Jamais le prénom, la classe, les réponses ou les scores.
+- **Événements** : `page_view`, `mission_completed`, `challenge_completed`, `print_opened`, avec le jeu (`game`). Jamais le prénom, la classe, les réponses ou les scores.
 - **Hors de `aremy.github.io`**, les événements restent dans `window.dataLayer` : les essais ne faussent pas les chiffres.
 - `ID` vide supprime la mesure et la question.
 
