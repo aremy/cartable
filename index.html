@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://*.analytics.google.com https://*.google-analytics.com https://*.googletagmanager.com; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Cartable, des outils pour réviser les maths en jouant</title>
   <meta name="description" content="Outils gratuits pour apprendre les maths en jouant : tables de multiplication, additions, soustractions, divisions et fractions. Sans compte ni publicité.">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -18,6 +18,7 @@
   <link rel="preload" href="assets/fonts/lexend-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/css/site.css">
   <script type="module" src="assets/js/core/offline.js"></script>
+  <script type="module" src="assets/js/core/audience.js"></script>
 </head>
 <body>
   <header class="top">
@@ -57,9 +58,10 @@
         <svg class="icon" aria-hidden="true"><use href="assets/icons/ui.svg#next"/></svg>
       </a></li>
     </ul>
+    <section id="audience" class="audience" data-more="succes/#parents" hidden></section>
     <details class="adults">
       <summary>Pour les parents et les enseignants</summary>
-      <p>Des outils gratuits pour réviser à l’école ou à la maison. Pas de compte, pas de publicité, pas de mesure d’audience. La progression reste dans le navigateur de l’enfant, et plusieurs enfants peuvent partager le même appareil. Chaque outil sait aussi préparer une fiche à imprimer.</p>
+      <p>Des outils gratuits pour réviser à l’école ou à la maison. Pas de compte, pas de publicité. La progression reste dans le navigateur de l’enfant, et plusieurs enfants peuvent partager le même appareil. Chaque outil sait aussi préparer une fiche à imprimer.</p>
       <p><a href="succes/#parents">Comment ça marche, réglages et copie de la progression</a></p>
     </details>
   </main>

@@ -39,3 +39,13 @@ test("the publication copies every page", () => {
     const [, copied] = readFileSync(join(root, ".github/workflows/test.yml"), "utf8").match(/cp -r (.+) _site/);
     for (const page of pages) assert.ok(copied.split(" ").includes(page.split("/")[0]), page);
 });
+
+test("measurement: the pages only allow Google, and only through the module that asks first", () => {
+    for (const page of pages) {
+        const html = readFileSync(join(root, page), "utf8");
+        const [, policy] = html.match(/Content-Security-Policy" content="([^"]+)"/);
+        for (const [host] of policy.matchAll(/https:[^ ;]+/g)) assert.match(host, /\.(google-analytics|googletagmanager|analytics\.google)\.com$/, page);
+        assert.ok(!html.replace(policy, "").includes("googletagmanager"), page);
+        assert.ok(html.includes("core/audience.js"), page);
+    }
+});

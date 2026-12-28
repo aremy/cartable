@@ -2,6 +2,7 @@
  * The screens of a game, shared by every tool: missions, challenge, explore, worksheet.
  * A tool (see assets/js/tools) says what there is to learn, how to ask it and how to explain it.
  */
+import { track } from "./audience.js";
 import { h } from "./dom.js";
 import { newProgress } from "./store.js";
 import * as engine from "./engine.js";
@@ -259,6 +260,7 @@ function missionView(only) {
         const right = length - missed.size;
         profile.missions += 1;
         mine.missions += 1;
+        track("mission_terminee", { jeu: tool.id });
         mine.best = Math.max(mine.best, right);
         store.save();
         navigator.storage?.persist?.().catch(() => {}); // asks the browser not to clean up our data
@@ -343,6 +345,7 @@ function challengeView() {
         function finish() {
             stop();
             const isRecord = score > mine.record;
+            track("defi_termine", { jeu: tool.id });
             if (isRecord) {
                 mine.record = score;
                 profile.points += engine.RECORD_BONUS;
@@ -431,7 +434,7 @@ function worksheetView() {
             h("fieldset", { class: "plain" }, h("legend", {}, t("howMany")), h("div", { class: "chips" }, [10, 20, 30, 40].map(n =>
                 h("label", { class: "chip" }, h("input", { type: "radio", name: "count", checked: n === count, onchange: () => { count = n; draw(); } }), h("span", {}, n))))),
             h("label", { class: "toggle" }, h("input", { type: "checkbox", checked: withAnswers, onchange: event => { withAnswers = event.target.checked; draw(); } }), t("withAnswers")),
-            h("div", { class: "actions start-aligned" }, button(t("print"), () => window.print()), button(t("otherQuestions"), draw, "quiet"))),
+            h("div", { class: "actions start-aligned" }, button(t("print"), () => { track("impression", { jeu: tool.id }); window.print(); }), button(t("otherQuestions"), draw, "quiet"))),
         paper,
     ];
 }

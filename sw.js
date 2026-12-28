@@ -2,7 +2,7 @@
  * Offline mode: network first, so that a new version shows up at once, saved copy otherwise.
  * Add every new page or file here (a test checks that nothing is missing).
  */
-const CACHE = "cartable-4";
+const CACHE = "cartable-5";
 const FILES = [
     "./",
     "en/",
@@ -29,6 +29,7 @@ const FILES = [
     "assets/icons/icon-maskable-512.png",
     "assets/icons/icon.svg",
     "assets/icons/ui.svg",
+    "assets/js/core/audience.js",
     "assets/js/core/badges.js",
     "assets/js/core/dom.js",
     "assets/js/core/engine.js",

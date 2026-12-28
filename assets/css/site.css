@@ -109,6 +109,9 @@ img { display: block; }
 .tools .hint { display: block; line-height: 1.4; }
 .tools a > .icon { width: 1.1rem; color: var(--edge); }
 .tool-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; color: var(--accent); background: var(--tint); border-radius: 14px; }
+.audience { max-width: 34rem; width: 100%; margin-inline: auto; padding: 1.25rem; font-size: .95rem; background: var(--fill); border-radius: 12px; }
+.audience h2 { font-size: 1rem; }
+.audience .button { background: var(--paper); }
 .adults { max-width: 34rem; margin-inline: auto; padding-top: 2rem; font-size: .95rem; color: var(--soft); }
 .adults { width: 100%; }
 .adults summary { margin-inline: auto; }
