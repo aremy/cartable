@@ -8,7 +8,9 @@ import { dirname, join } from "node:path";
 import { ICONS, PATHS } from "../assets/js/core/paths.js";
 
 export const SITE = "https://aremy.github.io/cartable/";
-const POLICY = "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'";
+/** Google Analytics is the only outside service, used once a parent agrees (assets/js/core/audience.js) */
+const GOOGLE = "https://*.google-analytics.com https://*.googletagmanager.com";
+const POLICY = `default-src 'self'; script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://*.analytics.google.com ${GOOGLE}; img-src 'self' ${GOOGLE}; object-src 'none'; base-uri 'none'; form-action 'self'`;
 
 const TOOLS = [
     {
@@ -69,7 +71,7 @@ const HOME = {
         title: "Les maths, un petit peu chaque jour",
         text: "Choisis un jeu et gagne des images.",
         adults: "Pour les parents et les enseignants",
-        privacy: "Des outils gratuits pour réviser à l’école ou à la maison. Pas de compte, pas de publicité, pas de mesure d’audience. La progression reste dans le navigateur de l’enfant, et plusieurs enfants peuvent partager le même appareil. Chaque outil sait aussi préparer une fiche à imprimer.",
+        privacy: "Des outils gratuits pour réviser à l’école ou à la maison. Pas de compte, pas de publicité. La progression reste dans le navigateur de l’enfant, et plusieurs enfants peuvent partager le même appareil. Chaque outil sait aussi préparer une fiche à imprimer.",
         parents: "Comment ça marche, réglages et copie de la progression",
         back: "Retour", player: "Qui joue ?", noscript: "Cet outil a besoin de JavaScript pour fonctionner.",
     },
@@ -78,7 +80,7 @@ const HOME = {
         title: "Maths, a little every day",
         text: "Choose a game and win pictures.",
         adults: "For parents and teachers",
-        privacy: "Free tools to practise at school or at home. No account, no advertising, no analytics. Progress stays in the child’s browser, and several children can share the same device. Each tool can also prepare a printable worksheet.",
+        privacy: "Free tools to practise at school or at home. No account, no advertising. Progress stays in the child’s browser, and several children can share the same device. Each tool can also prepare a printable worksheet.",
         parents: "How it works, settings and progress backup",
         back: "Back", player: "Who’s playing?", noscript: "This tool needs JavaScript to run.",
     },
@@ -112,7 +114,8 @@ function page(lang, paths, [title, description], bodyAttributes, script, body) {
   <link rel="manifest" href="${root}${lang === "fr" ? "" : "en/"}manifest.webmanifest">
   <link rel="preload" href="${root}assets/fonts/lexend-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${root}assets/css/site.css">
-  <script type="module" src="${root}assets/js/core/offline.js"></script>${script ? `\n  <script type="module" src="${root}assets/js/main.js"></script>` : ""}
+  <script type="module" src="${root}assets/js/core/offline.js"></script>
+  <script type="module" src="${root}assets/js/core/audience.js"></script>${script ? `\n  <script type="module" src="${root}assets/js/main.js"></script>` : ""}
 </head>
 <body${bodyAttributes}>
 ${body(root, link(path, PATHS.home[lang]), `<a class="round" href="${link(path, paths[other])}" lang="${other}" hreflang="${other}" aria-label="${other === "en" ? "EN, English" : "FR, français"}">${other.toUpperCase()}</a>`)}
@@ -152,6 +155,7 @@ ${TOOLS.map(tool => `      <li><a href="${link(here, PATHS[tool.id][lang])}">
         ${icon(root, "next")}
       </a></li>`).join("\n")}
     </ul>
+    <section id="audience" class="audience" data-more="${link(here, PATHS.success[lang])}#parents" hidden></section>
     <details class="adults">
       <summary>${text.adults}</summary>
       <p>${text.privacy}</p>

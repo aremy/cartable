@@ -2,6 +2,7 @@
  * What every page shares: the players, the dialogs, the album, the parents' corner, the address (#view)
  * and the Enter key. The games are in game.js, the page of the player in success.js.
  */
+import { audienceSettings, forgetChoice } from "./audience.js";
 import { h } from "./dom.js";
 import { play } from "./sound.js";
 import { AVATARS, createStore } from "./store.js";
@@ -226,9 +227,11 @@ function parentsView() {
             h("div", { class: "actions start-aligned" }, button(t("backup"), backup), button(t("restore"), () => file.click(), "quiet"), file,
                 button(t("clear"), () => confirmDialog(t("clearConfirm"), t("clear"), () => {
                     store.clear();
+                    forgetChoice();
                     render();
                     app.querySelector("[role=status]").textContent = t("cleared");
                 }), "danger")), status),
+        audienceSettings(t),
         h("section", { class: "settings" }, h("h2", {}, t("installTitle")), h("p", {}, t("install"))),
     ];
 }

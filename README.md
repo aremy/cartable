@@ -49,11 +49,20 @@ Les réglages sont en haut de `assets/js/core/engine.js`.
 
 ## Vie privée
 
-Tout reste dans le navigateur (`localStorage`, clé `cartable`) : pas de compte, de serveur, de cookie, de mesure d'audience ni de ressource externe. Les pages interdisent elles-mêmes toute connexion à un autre site (`Content-Security-Policy`).
+La progression reste dans le navigateur (`localStorage`, clé `cartable`) : pas de compte ni de serveur. Le seul service externe est Google Analytics, et seulement après l'accord d'un parent. Les pages interdisent elles-mêmes toute autre connexion (`Content-Security-Policy`).
 
 La progression ne suit donc pas l'enfant d'un appareil à l'autre. Le « Coin des parents » permet d'enregistrer une copie dans un fichier et de la reprendre ailleurs.
 
 Il permet aussi, à tout moment, de remettre un joueur à zéro (son prénom et son animal restent), de le supprimer, ou de tout effacer de ce navigateur. On y arrive aussi par « Qui joue ? », puis « Gérer les joueurs ».
+
+## Mesure d'audience
+
+Google Analytics 4 (`assets/js/core/audience.js`), sur le modèle de `aremy/deputies` et avec le même flux : le chemin `/cartable/` distingue ce site des autres.
+
+- **Avant l'accord d'un parent**, rien n'est chargé ni déposé. La question est posée sur l'accueil, sous les jeux, jamais pendant un jeu. Elle revient après 6 mois et se change dans le « Coin des parents ».
+- **Événements** : `page_view`, `mission_terminee`, `defi_termine`, `impression`, avec le jeu (`jeu`). Jamais le prénom, la classe, les réponses ou les scores.
+- **Hors de `aremy.github.io`**, les événements restent dans `window.dataLayer` : les essais ne faussent pas les chiffres.
+- `ID` vide supprime la mesure et la question.
 
 ## Lancer le site chez soi
 

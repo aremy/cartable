@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.googletagmanager.com; connect-src 'self' https://*.analytics.google.com https://*.google-analytics.com https://*.googletagmanager.com; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Cartable, maths practice through play</title>
   <meta name="description" content="Free tools to learn maths through play: times tables, addition, subtraction, division and fractions. No account, no advertising.">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
@@ -18,6 +18,7 @@
   <link rel="preload" href="../assets/fonts/lexend-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../assets/css/site.css">
   <script type="module" src="../assets/js/core/offline.js"></script>
+  <script type="module" src="../assets/js/core/audience.js"></script>
 </head>
 <body>
   <header class="top">
@@ -57,9 +58,10 @@
         <svg class="icon" aria-hidden="true"><use href="../assets/icons/ui.svg#next"/></svg>
       </a></li>
     </ul>
+    <section id="audience" class="audience" data-more="../en/success/#parents" hidden></section>
     <details class="adults">
       <summary>For parents and teachers</summary>
-      <p>Free tools to practise at school or at home. No account, no advertising, no analytics. Progress stays in the child’s browser, and several children can share the same device. Each tool can also prepare a printable worksheet.</p>
+      <p>Free tools to practise at school or at home. No account, no advertising. Progress stays in the child’s browser, and several children can share the same device. Each tool can also prepare a printable worksheet.</p>
       <p><a href="../en/success/#parents">How it works, settings and progress backup</a></p>
     </details>
   </main>
