@@ -9,7 +9,7 @@ import { h } from "./dom.js";
 import { translator } from "./strings.js";
 
 /** Same stream as the other sites of aremy.github.io: the path tells them apart. Empty: no measurement, no question */
-const ID = "G-J273SWPCGX";
+const ID = "G-VG0DMQCCRQ";
 /** Anywhere else, events stay in window.dataLayer: nothing goes to Google */
 const ONLINE = location.hostname === "aremy.github.io";
 const KEY = "cartable-audience";
