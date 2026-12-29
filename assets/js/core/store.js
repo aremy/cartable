@@ -22,13 +22,13 @@ export const newProgress = () => ({ groups: [], facts: {}, record: 0, missions: 
 function cleanProgress(raw) {
     const facts = {};
     for (const [key, fact] of Object.entries(raw?.facts ?? {})) {
-        if (!/^[a-z0-9+:/-]{1,24}$/.test(key)) continue;
+        if (!/^[a-z0-9+:/-]{1,64}$/.test(key)) continue;
         facts[key] = { level: int(fact?.level, 0, 4, 0), due: Number.isFinite(fact?.due) ? fact.due : 0 };
     }
     return {
         // did the child choose the groups? Otherwise they follow the progress
         ...(typeof raw?.chosen === "boolean" && { chosen: raw.chosen }),
-        groups: [...new Set(list(raw?.groups).filter(id => typeof id === "string"))].slice(0, 20),
+        groups: [...new Set(list(raw?.groups).filter(id => typeof id === "string"))].slice(0, 40),
         facts,
         record: int(raw?.record, 0, 1e4, 0),
         missions: int(raw?.missions, 0, 1e6, 0),
@@ -53,7 +53,7 @@ function cleanProfile(raw, index) {
         name: typeof raw?.name === "string" ? raw.name.slice(0, 20) : "",
         avatar: AVATARS.includes(raw?.avatar) ? raw.avatar : base.avatar,
         max: raw?.max === 12 ? 12 : 10,
-        ...(int(raw?.grade, 1, 5, 0) && { grade: raw.grade }), // school year, CP = 1 to CM2 = 5
+        ...(int(raw?.grade, 1, 6, 0) && { grade: raw.grade }), // school year, CP = 1 to CM2 = 5, then 6e = 6
         points: int(raw?.points, 0, 1e6, 0),
         images: [...new Set(list(raw?.images).filter(id => typeof id === "string"))].slice(0, 200),
         missions: int(raw?.missions, 0, 1e6, 0),

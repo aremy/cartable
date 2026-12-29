@@ -122,7 +122,7 @@ function around(tool, groupIds, settings) {
     return { previous: order[last - 1], hardest: order[last], next: order[last + 1] };
 }
 
-/** Where to start: the school year (1 to 5) only chooses the first groups, everything else stays open */
+/** Where to start: the school year (1 to 6) only chooses the first groups, everything else stays open */
 export const startGroups = (tool, grade) => [...(tool.start[grade] ?? tool.defaults)];
 
 /**

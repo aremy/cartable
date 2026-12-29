@@ -260,11 +260,12 @@ function workshop(t) {
 }
 
 export const tool = {
+    subject: "maths",
     id: "fractions",
     strings,
     defaults: ["make", "read"],
-    /** Where a child starts, by school year (CP = 1, CM2 = 5) */
-    start: { 1: ["make"], 2: ["make", "read"], 3: ["make", "read", "compare"], 4: ["read", "compare"], 5: ["compare", "same"] },
+    /** Where a child starts, by school year (CP = 1, CM2 = 5, 6e = 6) */
+    start: { 1: ["make"], 2: ["make", "read"], 3: ["make", "read", "compare"], 4: ["read", "compare"], 5: ["compare", "same"], 6: ["compare", "same"] },
     order: Object.keys(GROUPS),
     groups: () => Object.keys(GROUPS),
     label: (id, t) => t(id),

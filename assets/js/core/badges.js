@@ -26,8 +26,8 @@ export function summary(tools, profile) {
         stickers: each.reduce((sum, one) => sum + one.stickers, 0),
         record: Math.max(...each.map(one => one.record)),
         best: Math.max(...each.map(one => one.best)),
-        started: each.filter(one => one.seen).length,
-        tools: each.length,
+        /** every game of one subject tried: maths or English */
+        explored: ["maths", "english"].some(subject => tools.every((tool, i) => tool.subject !== subject || each[i].seen)),
     };
 }
 
@@ -38,6 +38,6 @@ export const BADGES = [
     { id: "sticker", picture: "sparkle", won: s => s.stickers >= 1 },
     { id: "treasure", picture: "gem", won: s => s.stickers >= 50 },
     { id: "fast", picture: "lightning", won: s => s.record >= 20 },
-    { id: "explorer", picture: "compass", won: s => s.started === s.tools },
+    { id: "explorer", picture: "compass", won: s => s.explored },
     { id: "collection", picture: "frame", won: s => s.images >= 12 },
 ];

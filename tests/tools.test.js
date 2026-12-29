@@ -34,7 +34,7 @@ function sameKeys(fr, en, name) {
 
 test("both languages have the same texts", () => {
     sameKeys(STRINGS.fr, STRINGS.en, "common");
-    for (const tool of tools) sameKeys(tool.strings.fr, tool.strings.en, tool.id);
+    for (const tool of tools.filter(tool => tool.subject === "maths")) sameKeys(tool.strings.fr, tool.strings.en, tool.id);
 });
 
 test("a tool never replaces a common text by accident", () => {
@@ -78,7 +78,7 @@ test("a key always means the same thing, and survives a save", () => {
     for (const tool of tools) {
         const results = new Map();
         for (const { fact } of everything.filter(e => e.tool === tool)) {
-            const value = JSON.stringify([fact.result, fact.one, fact.two]);
+            const value = JSON.stringify([fact.result, fact.one, fact.two, fact.en, fact.fr]);
             assert.equal(results.get(fact.key) ?? value, value, fact.key);
             results.set(fact.key, value);
         }
@@ -103,6 +103,7 @@ test("every operation is right, turned round or not", () => {
 
 test("every tip is complete and right, in both languages", () => {
     for (const lang of ["fr", "en"]) for (const { tool, fact } of everything) {
+        if (!tool.strings[lang]) continue; // learning English is explained in French only
         const question = tool.question(fact, 0, () => 0.9);
         const text = tool.tip(question, translator(lang, tool)).replaceAll("\u00a0", " ");
         assert.ok(text && !/undefined|NaN/.test(text), `${fact.key}: ${text}`);
@@ -171,12 +172,12 @@ test("badges follow the progress of the player", () => {
     profile.tools.tables = { groups: ["2"], facts: { "2x3": { level: 3, due: 0 }, "not a fact": { level: 4, due: 0 } }, record: 20, missions: 1, best: 10 };
     assert.deepEqual(won(profile), ["first", "perfect", "sticker", "fast"]);
     assert.equal(summary(tools, profile).stickers, 1);
-    for (const tool of tools) profile.tools[tool.id] = { groups: [], facts: { [everything.find(e => e.tool === tool).fact.key]: { level: 0, due: 0 } }, record: 0, missions: 0, best: 0 };
+    for (const tool of tools.filter(tool => tool.subject === "maths")) profile.tools[tool.id] = { groups: [], facts: { [everything.find(e => e.tool === tool).fact.key]: { level: 0, due: 0 } }, record: 0, missions: 0, best: 0 };
     assert.ok(won(profile).includes("explorer"));
 });
 
 test("every school year has a starting point in every tool", () => {
-    for (const tool of tools) for (const grade of [1, 2, 3, 4, 5]) {
+    for (const tool of tools) for (const grade of [1, 2, 3, 4, 5, 6]) {
         assert.ok(tool.start[grade].length && tool.start[grade].every(id => tool.groups(engineLimits).includes(id)), `${tool.id} ${grade}`);
     }
 });

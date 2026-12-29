@@ -1,7 +1,7 @@
 {
   "name": "Cartable",
   "short_name": "Cartable",
-  "description": "Réviser les maths en jouant",
+  "description": "Les maths et l’anglais en jouant",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

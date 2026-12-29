@@ -1,6 +1,15 @@
 /** Small sounds made on the fly: no audio file to download */
 let context;
 
+/** The only audio output of the page. Browsers keep it silent until the first touch */
+export function audio() {
+    if (context) return context;
+    context = new AudioContext();
+    const wake = () => { if (context.state !== "running") context.resume(); };
+    for (const type of ["click", "keydown"]) document.addEventListener(type, wake);
+    return context;
+}
+
 const NOTES = {
     right: [[660, 0], [880, 0.09]],
     wrong: [[260, 0], [220, 0.12]],
@@ -10,7 +19,7 @@ const NOTES = {
 export function play(name, enabled) {
     if (!enabled) return;
     try {
-        context ??= new AudioContext();
+        audio();
         if (context.state === "suspended") context.resume();
         for (const [frequency, delay] of NOTES[name]) {
             const start = context.currentTime + delay;
