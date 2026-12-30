@@ -3,7 +3,7 @@ import { h } from "./dom.js";
 import { BADGES, summary, toolSummary } from "./badges.js";
 import { levelOf } from "./engine.js";
 import { IMAGES } from "./images.js";
-import { ICONS, pathTo } from "./paths.js";
+import { ICONS, PATHS, SUBJECTS, pathTo } from "./paths.js";
 import { avatar, icon, picture } from "./pictures.js";
 import { createShell } from "./shell.js";
 import { translator } from "./strings.js";
@@ -87,7 +87,11 @@ function successView() {
             latest.length > 0 && h("div", { class: "latest" }, latest.map(imageCard)),
             rewards(profile),
             h("p", {}, h("a", { href: "#album" }, t("albumHint", { n: profile.images.length, total: IMAGES.length })))),
-        h("section", {}, h("h2", {}, t("games")), h("ul", { class: "games" }, tools.map(game))),
+        ...Object.keys(SUBJECTS).map(subject => {
+            // learning English only exists on the French pages
+            const own = tools.filter(tool => tool.subject === subject && PATHS[tool.id][lang]);
+            return own.length > 0 && h("section", { "data-subject": subject }, h("h2", {}, t("games", { subject })), h("ul", { class: "games" }, own.map(game)));
+        }),
         h("p", { class: "center" }, h("a", { href: "#parents" }, t("parents"))),
     ];
 }

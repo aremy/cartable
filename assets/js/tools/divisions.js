@@ -39,13 +39,14 @@ const strings = {
 };
 
 export const tool = {
+    subject: "maths",
     id: "divisions",
     sign: "÷",
     tall: true, // its drawings need room
     strings,
     defaults: ["2"],
-    /** Where a child starts, by school year (CP = 1, CM2 = 5) */
-    start: { 1: ["2"], 2: ["2"], 3: ["2", "10", "5"], 4: ["5", "3", "4"], 5: ["4", "9", "6", "8"] },
+    /** Where a child starts, by school year (CP = 1, CM2 = 5, 6e = 6) */
+    start: { 1: ["2"], 2: ["2"], 3: ["2", "10", "5"], 4: ["5", "3", "4"], 5: ["4", "9", "6", "8"], 6: ["6", "8", "7"] },
     order: ["2", "10", "5", "3", "4", "9", "6", "8", "7", "11", "12"],
     groups: ({ max }) => range(2, max).map(String),
     label: id => id,

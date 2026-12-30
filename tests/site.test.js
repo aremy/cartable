@@ -15,7 +15,7 @@ const target = path => (path === "" || path.endsWith("/") || path === "." ? join
 test("the offline list has every file of the site, and only existing ones", () => {
     const listed = [...readFileSync(join(root, "sw.js"), "utf8").match(/FILES = \[([^\]]+)/)[1].matchAll(/"([^"]+)"/g)]
         .map(([, path]) => target(path));
-    const expected = files.filter(path => pages.includes(path) || path.endsWith(".webmanifest") || (path.startsWith("assets/") && !path.endsWith(".txt")));
+    const expected = files.filter(path => pages.includes(path) || path.endsWith(".webmanifest") || (path.startsWith("assets/") && !path.endsWith(".txt") && !path.startsWith("assets/voice/")));
     assert.deepEqual(listed.sort(), expected.sort());
 });
 

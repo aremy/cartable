@@ -135,12 +135,13 @@ const strings = {
 };
 
 export const tool = {
+    subject: "maths",
     id: "subtractions",
     sign: "−",
     strings,
     defaults: ["ten"],
-    /** Where a child starts, by school year (CP = 1, CM2 = 5) */
-    start: { 1: ["ten"], 2: ["twenty", "tens", "unit"], 3: ["double", "written", "nearly"], 4: ["hundred", "three", "thousand"], 5: ["thousand", "four", "decimal"] },
+    /** Where a child starts, by school year (CP = 1, CM2 = 5, 6e = 6) */
+    start: { 1: ["ten"], 2: ["twenty", "tens", "unit"], 3: ["double", "written", "nearly"], 4: ["hundred", "three", "thousand"], 5: ["thousand", "four", "decimal"], 6: ["four", "decimal", "decimals"] },
     order: Object.keys(GROUPS),
     groups: () => Object.keys(GROUPS),
     label: (id, t) => t(id),

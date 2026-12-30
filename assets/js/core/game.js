@@ -46,6 +46,7 @@ const chipClass = tool.groups({ max: 10 }).every(id => groupLabel(id).length < 3
 /**
  * Number pad, that also listens to the physical keyboard. Like any input of a tool:
  * ask(question) returns what to write in the heading, lock() forbids answering, mark() shows the result
+ * (and may return a promise: what it says aloud is not cut by the next question)
  */
 function numberPad(onAnswer) {
     let typed = "";
@@ -118,7 +119,7 @@ function numberPad(onAnswer) {
         stop: () => document.removeEventListener("keydown", onKey),
     };
 }
-const createInput = onAnswer => (tool.input ? tool.input(onAnswer, t) : numberPad(onAnswer));
+const createInput = onAnswer => (tool.input ? tool.input(onAnswer, t, () => store.state.sound) : numberPad(onAnswer));
 
 const explain = question => shell.explain(tool, question, t);
 const factDialog = question => shell.factDialog(tool, question, t);
@@ -178,7 +179,7 @@ function homeView() {
         h("nav", { class: "tiles" },
             tile("#decouvrir", tool.workshop ? "hand" : "book", t("discover")),
             tool.challenge !== false && tile("#defi", "timer", t("challengeShort")),
-            tile("#fiche", "printer", t("worksheet")),
+            tool.worksheet !== false && tile("#fiche", "printer", t("worksheet")),
             tile(pathTo("success", lang), "trophy", t("success"))),
     ];
 }
@@ -204,7 +205,8 @@ function missionView(only) {
     const steps = h("ol", { class: "progress", "aria-hidden": "true" }, queue.map(() => h("li")));
     const input = createInput(answer);
     const keys = keyboardHint();
-    onLeave(() => { input.stop(); clearTimeout(timer); });
+    let left = false;
+    onLeave(() => { left = true; input.stop(); clearTimeout(timer); });
 
     function next() {
         const hadFocus = feedback.contains(document.activeElement);
@@ -228,7 +230,7 @@ function missionView(only) {
         const isRetry = missed.has(question.key);
         // finding it again a minute later does not prove that it is known: only the first answer counts
         if (!isRetry) mine.facts[question.key] = engine.review(mine.facts[question.key], right, Date.now());
-        input.mark(right);
+        const said = input.mark(right);
         sound(right ? "right" : "wrong");
         position += 1;
 
@@ -239,7 +241,8 @@ function missionView(only) {
             steps.children[earned].className = isRetry ? "done retried" : "done";
             earned += 1;
             feedback.replaceChildren(h("p", { class: "bravo" }, pick(t("bravo"))));
-            timer = setTimeout(next, 900);
+            timer = setTimeout(() => Promise.race([said, new Promise(resolve => { timer = setTimeout(resolve, 3000); })])
+                .then(() => { clearTimeout(timer); if (!left) next(); }), 900);
         } else {
             missed.set(question.key, question);
             queue.push(question);
@@ -380,8 +383,8 @@ function discoverView() {
     const draw = id => {
         const questions = tool.facts(id, store.profile).map(plain);
         const detail = h("div", { class: tool.tall ? "detail tall" : "detail", "aria-live": "polite" });
-        const lines = h("ol", { class: "lines" }, questions.map(question =>
-            h("li", {}, h("button", { type: "button", onclick: () => open(question) }, tool.solution(question)))));
+        const lines = h("ol", { class: tool.long ? "lines long" : "lines" }, questions.map(question =>
+            h("li", {}, h("button", { type: "button", onclick: () => { open(question); tool.say?.(question); } }, tool.solution(question)))));
         const open = question => {
             detail.replaceChildren(h("p", { class: "sum small-sum" }, tool.solution(question)), ...explain(question));
             lines.querySelectorAll("button").forEach((line, i) => line.setAttribute("aria-pressed", String(questions[i] === question)));
@@ -403,6 +406,7 @@ function discoverView() {
 
 /** Exercises on paper */
 function worksheetView() {
+    if (tool.worksheet === false) return homeView();
     const mine = progress();
     const pool = factsOf(mine.groups);
     const paper = h("section", { class: "paper" });
@@ -417,7 +421,7 @@ function worksheetView() {
     };
     const draw = () => {
         const questions = engine.buildWorksheet(mine.facts, pool, count, Date.now()).map(ask);
-        const list = (kind, content) => h("ol", { class: `exercises ${kind} ${tool.print ? "drawn" : ""}` }, questions.map(question => h("li", {}, h("span", {}, content(question)))));
+        const list = (kind, content) => h("ol", { class: `exercises ${kind} ${tool.print ? "drawn" : ""} ${tool.long ? "long" : ""}` }, questions.map(question => h("li", {}, h("span", {}, content(question)))));
         paper.replaceChildren(...[
             h("div", { class: "paper-page" },
                 h("h2", {}, t("title")),

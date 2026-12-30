@@ -1,3 +1,5 @@
+import { SUBJECTS } from "./core/paths.js";
+
 /** Each page names what it shows: a tool, <body data-tool="tables">, or the page of the player */
 const { tool: id } = document.body.dataset;
 
@@ -6,6 +8,6 @@ if (id) {
     start(tool);
 } else {
     const [{ start }, ...modules] = await Promise.all([import("./core/success.js"),
-        ...["tables", "additions", "subtractions", "divisions", "fractions"].map(name => import(`./tools/${name}.js`))]);
+        ...Object.values(SUBJECTS).flat().map(name => import(`./tools/${name}.js`))]);
     start(modules.map(({ tool }) => tool));
 }

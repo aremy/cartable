@@ -81,13 +81,14 @@ const strings = {
 const fact = (a, b) => ({ key: `${Math.min(a, b)}x${Math.max(a, b)}`, a, b, result: a * b });
 
 export const tool = {
+    subject: "maths",
     id: "tables",
     sign: "×",
     tall: true, // its drawings need room
     strings,
     defaults: ["2", "5", "10"],
-    /** Where a child starts, by school year (CP = 1, CM2 = 5) */
-    start: { 1: ["2"], 2: ["2", "5", "10"], 3: ["5", "1", "3", "4"], 4: ["3", "4", "9", "6"], 5: ["9", "6", "8", "7"] },
+    /** Where a child starts, by school year (CP = 1, CM2 = 5, 6e = 6) */
+    start: { 1: ["2"], 2: ["2", "5", "10"], 3: ["5", "1", "3", "4"], 4: ["3", "4", "9", "6"], 5: ["9", "6", "8", "7"], 6: ["6", "8", "7"] },
     /** From the easiest table to the hardest */
     order: ["2", "10", "5", "1", "3", "4", "9", "6", "8", "7", "11", "12"],
     groups: ({ max }) => range(1, max).map(String),
