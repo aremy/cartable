@@ -48,10 +48,13 @@ const chipClass = tool.groups({ max: 10 }).every(id => groupLabel(id).length < 3
  * ask(question) returns what to write in the heading, lock() forbids answering, mark() shows the result
  * (and may return a promise: what it says aloud is not cut by the next question)
  */
-function numberPad(onAnswer) {
+function numberPad(onAnswer, { mine, onLayout } = {}) {
     let typed = "";
     /** A calculation in columns: its digits are typed from right to left, as on paper */
     let columns = null;
+    let question;
+    /** Where the calculation is written, in a line or in columns */
+    const holder = h("span", { class: "calculation" });
     const output = h("output", { class: "answer", "aria-label": t("yourAnswer") });
     const refresh = () => {
         if (columns) columns.fill(typed);
@@ -89,9 +92,36 @@ function numberPad(onAnswer) {
         event.preventDefault();
     };
     document.addEventListener("keydown", onKey);
+    /** Only in a mission: the challenge is a race, in the head */
+    const canPose = ({ a, b, result, missing }) => Boolean(mine) && "+−".includes(tool.sign) && !missing
+        && (Math.max(a, b) > 10 || ![a, b, result].every(Number.isInteger));
+    const layout = button("", () => {
+        mine.posed = !mine.posed;
+        store.save();
+        draw();
+        onLayout();
+    }, "text");
+    const how = h("p", { class: "hint" }, t("carryHow"));
+    const layoutRow = h("div", { class: "layout" }, how, layout);
+    const draw = () => {
+        const always = question.fact.posed;
+        const possible = canPose(question);
+        typed = "";
+        columns = always || (possible && mine.posed) ? posed(tool.sign, question, { markLabel: n => t("carry", { n }) }) : null;
+        commaKey.hidden = Boolean(columns) || [question.a, question.b, question.result].every(Number.isInteger);
+        layout.hidden = always || !possible;
+        layout.textContent = t(columns ? "inLine" : "inColumns");
+        how.hidden = !columns;
+        layoutRow.hidden = how.hidden && layout.hidden;
+        output.className = "answer";
+        refresh();
+        const [before, after] = tool.line(question);
+        holder.replaceChildren(...(columns ? [columns.element] : [before, output, after]));
+    };
     const commaKey = key(comma, point, { "aria-label": t("comma") });
     // a click must not take the focus: Enter would press the same digit again
     const element = h("div", { class: "pad", onmousedown: event => event.preventDefault() },
+        layoutRow,
         [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => key(n, () => press(String(n)))),
         h("div", { class: "pad-row" },
             key(icon("erase"), erase, { "aria-label": t("erase") }),
@@ -101,16 +131,13 @@ function numberPad(onAnswer) {
     return {
         element,
         hint: () => t(columns ? "keysColumns" : "keysNumber"),
-        ask(question) {
-            typed = "";
-            columns = question.fact.posed ? posed(tool.sign, question) : null;
-            commaKey.hidden = Boolean(columns) || [question.a, question.b, question.result].every(Number.isInteger);
-            refresh();
-            if (columns) return [columns.element];
-            output.className = "answer";
-            const [before, after] = tool.line(question);
-            return [before, output, after];
+        ask(next) {
+            question = next;
+            draw();
+            return [holder];
         },
+        /** The question as the child sees it, to explain it the same way */
+        get shown() { return columns ? { ...question, fact: { ...question.fact, posed: true } } : question; },
         lock(isLocked) {
             element.classList.toggle("locked", isLocked);
             element.querySelectorAll("button").forEach(b => { b.disabled = isLocked; });
@@ -119,7 +146,7 @@ function numberPad(onAnswer) {
         stop: () => document.removeEventListener("keydown", onKey),
     };
 }
-const createInput = onAnswer => (tool.input ? tool.input(onAnswer, t, () => store.state.sound) : numberPad(onAnswer));
+const createInput = (onAnswer, options) => (tool.input ? tool.input(onAnswer, t, () => store.state.sound) : numberPad(onAnswer, options));
 
 const explain = question => shell.explain(tool, question, t);
 const factDialog = question => shell.factDialog(tool, question, t);
@@ -203,7 +230,7 @@ function missionView(only) {
     const count = h("p", { class: "visually-hidden", "aria-live": "polite" });
     const feedback = h("div", { class: "feedback", "aria-live": "assertive" });
     const steps = h("ol", { class: "progress", "aria-hidden": "true" }, queue.map(() => h("li")));
-    const input = createInput(answer);
+    const input = createInput(answer, { mine, onLayout: () => { keys.textContent = input.hint(); } });
     const keys = keyboardHint();
     let left = false;
     onLeave(() => { left = true; input.stop(); clearTimeout(timer); });
@@ -250,7 +277,7 @@ function missionView(only) {
             const isFirst = missed.size === 1 && !isRetry;
             feedback.replaceChildren(h("div", { class: "correction" },
                 h("p", { class: "big" }, t("almost", { solution: tool.solution(question) })),
-                ...explain(question),
+                ...explain(input.shown ?? question),
                 isFirst ? h("p", { class: "hint" }, t("again")) : null,
                 resume));
             resume.focus();

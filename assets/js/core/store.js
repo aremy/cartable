@@ -28,6 +28,8 @@ function cleanProgress(raw) {
     return {
         // did the child choose the groups? Otherwise they follow the progress
         ...(typeof raw?.chosen === "boolean" && { chosen: raw.chosen }),
+        // does the child write the calculations in columns?
+        ...(typeof raw?.posed === "boolean" && { posed: raw.posed }),
         groups: [...new Set(list(raw?.groups).filter(id => typeof id === "string"))].slice(0, 40),
         facts,
         record: int(raw?.record, 0, 1e4, 0),

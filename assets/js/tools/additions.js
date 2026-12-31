@@ -92,6 +92,7 @@ const strings = {
         whole: p => `D’abord les unités : ${p.big} + ${p.whole} = ${p.middle}. Puis le reste : ${p.middle} + ${p.rest} = ${p.result}.`,
         tipHundreds: p => `${p.x} + ${p.y} = ${p.sum}, donc ${p.sum} centaines : ${p.result}.`,
         hundredsOf: p => `Ajoute les centaines : ${p.x} + ${p.y} = ${p.sum}. Donc ${p.a} + ${p.b} = ${p.result}.`,
+        posedEasy: "Commence à droite, une colonne après l’autre.",
         posed: p => `Commence à droite : ${p.x} + ${p.y} = ${p.sum}. J’écris ${p.digit} et je retiens 1.`,
         zero: p => `Ajouter 0 ne change rien : ${p.big} + 0 = ${p.big}.`,
         same: p => `C’est un double, à connaître par cœur : ${p.n} + ${p.n} = ${p.result}.`,
@@ -124,6 +125,7 @@ const strings = {
         whole: p => `First the ones: ${p.big} + ${p.whole} = ${p.middle}. Then the rest: ${p.middle} + ${p.rest} = ${p.result}.`,
         tipHundreds: p => `${p.x} + ${p.y} = ${p.sum}, so ${p.sum} hundreds: ${p.result}.`,
         hundredsOf: p => `Add the hundreds: ${p.x} + ${p.y} = ${p.sum}. So ${p.a} + ${p.b} = ${p.result}.`,
+        posedEasy: "Start on the right, one column after the other.",
         posed: p => `Start on the right: ${p.x} + ${p.y} = ${p.sum}. Write ${p.digit} and carry 1.`,
         zero: p => `Adding 0 changes nothing: ${p.big} + 0 = ${p.big}.`,
         same: p => `This is a double, worth knowing by heart: ${p.n} + ${p.n} = ${p.result}.`,
@@ -158,7 +160,10 @@ export const tool = {
         return numberLine(steps, t("path", { from: number(steps[0]), to: number(result) }));
     },
     tip({ a, b, result, fact }, t) {
-        if (fact.posed) return t("posed", { ...firstCarry("+", { a, b, result }) });
+        if (fact.posed) {
+            const carry = firstCarry("+", { a, b, result });
+            return carry ? t("posed", carry) : t("posedEasy");
+        }
         const { tip, steps, ...values } = strategy(a, b, fact);
         return t({ tens: "tipTens", hundreds: "tipHundreds" }[tip] ?? tip, numbers(values));
     },

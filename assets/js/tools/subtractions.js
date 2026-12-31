@@ -93,6 +93,7 @@ const strings = {
         upOnce: p => `Avance de ${p.b} à ${p.a} : ${p.b} + ${p.result} = ${p.a}.`,
         tipUp: p => `Avance de ${p.b} à ${p.a} : d’abord ${p.first}, puis ${p.rest}. ${p.first} + ${p.rest} = ${p.result}.`,
         tipNearly: p => `Enlève ${p.more}, c’est facile : ${p.a} − ${p.more} = ${p.middle}. Puis rends 1 : ${p.middle} + 1 = ${p.result}.`,
+        posedEasy: "Commence à droite, une colonne après l’autre.",
         posed: p => `Commence à droite. ${p.x} est plus petit que ${p.y}, alors ${p.ten} − ${p.y} = ${p.digit} et je retiens 1.`,
         tipTens: p => `${p.x} − ${p.y} = ${p.left}, donc ${p.left > 1 ? `${p.left} dizaines` : "1 dizaine"} : ${p.result}.`,
         two: p => `D’abord les dizaines : ${p.a} − ${p.tens} = ${p.middle}. Puis le reste : ${p.middle} − ${p.rest} = ${p.result}.`,
@@ -125,6 +126,7 @@ const strings = {
         upOnce: p => `Count up from ${p.b} to ${p.a}: ${p.b} + ${p.result} = ${p.a}.`,
         tipUp: p => `Count up from ${p.b} to ${p.a}: first ${p.first}, then ${p.rest}. ${p.first} + ${p.rest} = ${p.result}.`,
         tipNearly: p => `Take away ${p.more}, that is easy: ${p.a} − ${p.more} = ${p.middle}. Then give 1 back: ${p.middle} + 1 = ${p.result}.`,
+        posedEasy: "Start on the right, one column after the other.",
         posed: p => `Start on the right. ${p.x} is smaller than ${p.y}, so borrow from the next column: ${p.ten} − ${p.y} = ${p.digit}.`,
         tipTens: p => `${p.x} − ${p.y} = ${p.left}, so ${p.left === 1 ? "1 ten" : `${p.left} tens`}: ${p.result}.`,
         two: p => `First the tens: ${p.a} − ${p.tens} = ${p.middle}. Then the rest: ${p.middle} − ${p.rest} = ${p.result}.`,
@@ -156,7 +158,10 @@ export const tool = {
         return numberLine(steps, up ? t("pathUp", { from: b, to: a }) : t("path", { from: number(a), to: number(result) }));
     },
     tip({ a, b, result, fact: { posed: inColumns } }, t) {
-        if (inColumns) return t("posed", { ...firstCarry("−", { a, b, result }) });
+        if (inColumns) {
+            const carry = firstCarry("−", { a, b, result });
+            return carry ? t("posed", carry) : t("posedEasy");
+        }
         const { tip, steps, up, ...values } = strategy(a, b);
         return t({ tens: "tipTens", hundreds: "tipHundreds", nearly: "tipNearly", up: "tipUp" }[tip] ?? tip, numbers(values));
     },

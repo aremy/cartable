@@ -195,3 +195,13 @@ test("calculations in columns: carries lead to the result, the French and the En
         }
     }
 });
+
+test("any addition or subtraction can be explained in columns, with or without a carry", () => {
+    for (const lang of ["fr", "en"]) for (const { tool, fact } of everything.filter(e => "+−".includes(e.tool.sign ?? "?") && !e.fact.posed)) {
+        const question = tool.question(fact, 0, () => 0.9);
+        const text = tool.tip({ ...question, fact: { ...fact, posed: true } }, translator(lang, tool));
+        assert.ok(text && !/undefined|NaN/.test(text), `${fact.key}: ${text}`);
+        const { columns, decimals } = columnsOf(tool.sign, question);
+        assert.equal(Number(columns.map(c => c.result || "0").reverse().join("")) / 10 ** decimals, fact.result, fact.key);
+    }
+});

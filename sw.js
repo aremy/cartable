@@ -3,7 +3,7 @@
  * Add every new page or file here (a test checks that nothing is missing), except the recordings of
  * the English games (assets/voice, 4 MB): each one is kept the first time it is heard.
  */
-const CACHE = "cartable-7";
+const CACHE = "cartable-8";
 const FILES = [
     "./",
     "additions/",

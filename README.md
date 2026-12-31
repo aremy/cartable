@@ -61,6 +61,7 @@ Tous les outils fonctionnent de la même façon et partagent les bons points et 
 - **Des missions qui s’adaptent.** Quand la série la plus difficile va bien, 3 questions de la suivante se glissent dans la mission, et cette série s’ajoute dès qu’elle va bien aussi. Si c’est dur, 3 questions plus faciles reviennent. La classe (CP à 6e, facultative ; en maths, la 6e part des séries les plus difficiles) ne choisit que le point de départ : l’enfant ne voit jamais de niveau. S’il choisit lui-même ses exercices, le jeu n’y touche plus.
 - **Peu de nouveautés à la fois.** Au plus 6 nouveaux calculs par mission quand il y a de quoi réviser.
 - **Aucune punition.** On ne perd jamais de bons points, et la mission n'est pas chronométrée.
+- **En ligne ou en colonnes.** Dans une mission, toute addition ou soustraction avec un nombre de deux chiffres ou plus peut se poser en colonnes. L'enfant touche un chiffre du haut pour noter une retenue : ces notes ne comptent pas comme réponse. Le choix est gardé d'une mission à l'autre.
 - **Dans les deux sens.** Un calcul bien su est parfois demandé à l'envers : 7 × ? = 56, 8 + ? = 15.
 
 Les réglages sont en haut de `assets/js/core/engine.js`.

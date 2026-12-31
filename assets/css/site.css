@@ -214,6 +214,16 @@ img { display: block; }
 .posed small { position: absolute; left: -.15em; top: -.1em; font-size: .45em; line-height: 1.2; color: var(--other); }
 .posed s { color: var(--soft); text-decoration-thickness: 2px; }
 .posed s ~ small, .posed small:has(+ s) { left: 0; right: 0; top: -.75em; }
+/* The digits of the top take the carries: a dotted place shows where */
+.posed.noting { padding-top: .35em; line-height: 1.4; }
+.posed .mark { padding: 0; font: inherit; line-height: inherit; color: inherit; background: none; border: 0; border-radius: .15em; }
+.posed .mark:not(.marked)::before { content: ""; position: absolute; left: -.17em; top: 0; width: .34em; height: .34em; border: 1.5px dashed var(--edge); border-radius: 50%; }
+.posed:is(.right, .wrong) .mark { pointer-events: none; }
+.posed:is(.right, .wrong) .mark::before { display: none; }
+.sum:has(.posed) { padding-block: .25rem .5rem; }
+.sum:has(.posed) ~ .stage .key { min-height: clamp(2.9rem, 7.5vh, 4rem); }
+.stage > .feedback:has(.correction) { display: grid; align-self: stretch; }
+.layout { grid-column: 1 / -1; display: grid; justify-items: center; text-align: center; }
 .posed.solved { font-size: 2rem; line-height: 1.45; }
 
 /* ---------- Drawings ---------- */

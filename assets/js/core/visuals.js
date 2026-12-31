@@ -47,20 +47,23 @@ export function numberLine(steps, label) {
 /**
  * A calculation written in columns. `solved` shows the result and the carries, the French way
  * (one more below, on the left) or the English way (borrowed from the next digit).
+ * With `markLabel`, the digits of the top become buttons to write the carries, which never count as an answer.
  * `fill(typed)` writes the digits of an answer, from right to left as on paper.
  */
-export function posed(sign, question, { solved = false } = {}) {
+export function posed(sign, question, { solved = false, markLabel } = {}) {
     const { columns, decimals } = columnsOf(sign, question);
     const last = columns.length - 1;
     const small = text => h("small", {}, text);
+    /** Columns that give a carry, as noted by the child */
+    const marks = new Set();
+    const noted = (column, i) => (solved ? column : { ...column, received: Number(marks.has(i - 1)), carry: Number(marks.has(i)) });
     const topOf = ({ top, received, carry }) => {
-        if (!solved) return [top];
         if (sign === "+") return [received ? small("1") : null, top];
         if (!isEnglish()) return [carry ? small("1") : null, top];
         const left = Number(top) - received + 10 * carry;
         return received || carry ? [small(left), h("s", {}, top)] : [top];
     };
-    const bottomOf = ({ bottom, received }) => [bottom, solved && sign === "−" && !isEnglish() && received ? small("+1") : null];
+    const bottomOf = ({ bottom, received }) => [bottom, sign === "−" && !isEnglish() && received ? small("+1") : null];
     // zeros that the numbers do not show: 12,4 is 12,40 in the correction only
     const hidden = (value, i) => !solved && i < decimals - (number(value).split(/[.,]/)[1]?.length ?? 0);
     const cells = columns.map(column => h("output", { class: "cell" }, solved ? column.result : ""));
@@ -69,8 +72,31 @@ export function posed(sign, question, { solved = false } = {}) {
             draw(columns[i], i),
             i === decimals && decimals > 0 && h("span", { class: "comma" }, value === undefined || !Number.isInteger(value) || solved ? number(0.5)[1] : ""),
         ]));
-    const digit = (of, value) => (column, i) => h("span", { class: "cell" }, hidden(value, i) ? "" : of(column));
-    const element = h("span", { class: solved ? "posed solved" : "posed", role: "group", "aria-label": `${number(question.a)} ${sign} ${number(question.b)}${solved ? ` = ${number(question.result)}` : ""}` },
+    const digits = [];
+    const digit = (of, value) => (column, i) => {
+        // an addition: touch where the carry goes. A subtraction: touch the digit that is too small
+        const mark = sign === "+" ? i - 1 : i;
+        const canMark = markLabel && of === topOf && mark >= 0 && mark < last;
+        const cell = canMark
+            ? h("button", { type: "button", class: "cell mark", "aria-label": markLabel(last - i + 1), onclick: () => {
+                if (!marks.delete(mark)) marks.add(mark);
+                digits.forEach(draw => draw());
+            } })
+            : h("span", { class: "cell" });
+        const draw = () => {
+            const state = noted(column, i);
+            const isMarked = Boolean(state.received || state.carry);
+            cell.replaceChildren(...(hidden(value, i) && !isMarked ? [] : of(state)).filter(part => part !== null));
+            if (!canMark) return;
+            cell.classList.toggle("marked", isMarked);
+            cell.setAttribute("aria-pressed", String(marks.has(mark)));
+        };
+        digits.push(draw);
+        draw();
+        return cell;
+    };
+    // a click must not take the focus: Enter would press the same digit again
+    const element = h("span", { class: `posed${solved ? " solved" : ""}${markLabel ? " noting" : ""}`, role: "group", onmousedown: markLabel && (event => event.preventDefault()), "aria-label": `${number(question.a)} ${sign} ${number(question.b)}${solved ? ` = ${number(question.result)}` : ""}` },
         row("", "", digit(topOf, question.a), question.a), row("", sign, digit(bottomOf, question.b), question.b), row("total", "", (_, i) => cells[i]));
     return {
         element, decimals,
